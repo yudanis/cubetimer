@@ -1,0 +1,146 @@
+# CubeTimer
+
+A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a monitored application for the HealOps self-healing MVP.
+
+## Features
+
+- 2x2, 3x3, 4x4, 5x5, 6x6, and 7x7 event selector
+- WCA-style scrambles using the same move notation sets as TNoodle-WCA-1.2.3
+- Hold-to-ready timer: hold Space for 300ms until green, then release to start; press Space to stop
+- Session statistics per event: best time, Ao5, Ao12, and solve count
+- Per-event history with `+2`, DNF, and delete controls
+- Per-event session reset
+- Local persistence in `localStorage`, including migration of older solves to 3x3
+- NestJS API foundation with health, solve persistence, Prisma, PostgreSQL, and Sentry instrumentation
+
+## Tech Stack
+
+- **Web:** Next.js 14, React 18, TypeScript
+- **API:** NestJS 10, Prisma 5, PostgreSQL 16
+- **Shared:** `@cubetimer/shared` workspace for event metadata, scramble generation, timing, and statistics
+- **Monitoring:** Sentry for web and API, with a development-only test error endpoint
+- **Package manager:** Yarn workspaces
+
+## Project Structure
+
+```text
+cubetimer/
+├── apps/
+│   ├── api/                  # NestJS API
+│   └── web/                  # Next.js timer UI
+├── packages/
+│   └── shared/               # Shared types, scrambles, and stats helpers
+├── prisma/                   # PostgreSQL schema and migrations
+├── docker-compose.yml        # PostgreSQL on port 5433
+├── .env.example              # Required environment variables
+└── package.json              # Workspace scripts
+```
+
+## Prerequisites
+
+- Node.js 20 or newer (the repo includes `.nvmrc` for Node 24)
+- Yarn 1.x
+- Docker, or a local PostgreSQL instance
+
+## Getting Started
+
+1. Install dependencies:
+
+```bash
+yarn install
+```
+
+2. Create the environment file:
+
+```bash
+cp .env.example .env
+```
+
+3. Start PostgreSQL:
+
+```bash
+yarn db:up
+```
+
+4. Generate the Prisma client and apply migrations:
+
+```bash
+yarn prisma:generate
+yarn prisma:migrate
+```
+
+5. Start the API and web app in separate terminals:
+
+```bash
+yarn dev:api
+```
+
+```bash
+yarn dev:web
+```
+
+Open `http://localhost:3000` for the timer. The API listens on `http://localhost:4001`.
+
+## Environment Variables
+
+Core values live in `.env`:
+
+```bash
+PORT=4001
+DATABASE_URL=postgresql://cubetimer:cubetimer@localhost:5433/cubetimer?schema=public
+NEXT_PUBLIC_API_URL=http://localhost:4001
+ENABLE_TEST_ERRORS=true
+```
+
+Sentry is optional. Configure `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, and `SENTRY_RELEASE` for the API, and the corresponding `NEXT_PUBLIC_SENTRY_*` values in `apps/web/.env.local` for the web app.
+
+Never commit `.env` files or real secrets.
+
+## Scramble Generation
+
+CubeTimer generates WCA-style random-move scrambles with the following move sets, matching TNoodle-WCA-1.2.3 notation:
+
+| Event | Scramble Length | Allowed Moves |
+| --- | ---: | --- |
+| 2x2 | 11 | Outer `R/U/F` |
+| 3x3 | 20 | Outer `R/U/F/L/D/B` |
+| 4x4 | 40 | Outer all faces; 2-layer wide `Rw/Uw/Fw` |
+| 5x5 | 60 | Outer all faces; 2-layer wide all faces |
+| 6x6 | 80 | Outer all faces; 2-layer wide all faces; 3-layer wide `3Rw/3Uw/3Fw` |
+| 7x7 | 100 | Outer all faces; 2-layer wide all faces; 3-layer wide all faces |
+
+This aligns notation and allowed moves with official TNoodle output, but CubeTimer does not implement TNoodle's random-state algorithms for 2x2–4x4.
+
+## API
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Service health check |
+| `GET` | `/solves?sessionId=...` | List recent solves, optionally filtered by session |
+| `POST` | `/solves` | Create a solve (`scramble`, `timeMs`, `penalty`, `sessionId`) |
+| `GET` | `/debug/error` | Trigger a demo error when `ENABLE_TEST_ERRORS=true` |
+
+The timer currently stores solves in the browser with `localStorage`; the API and Prisma schema provide the foundation for server-side persistence.
+
+## Scripts
+
+Run scripts from the repository root:
+
+| Command | Description |
+| --- | --- |
+| `yarn dev:web` | Start Next.js web app on port 3000 |
+| `yarn dev:api` | Start NestJS API with watch mode on port 4001 |
+| `yarn build` | Build web and API for production |
+| `yarn typecheck` | Typecheck web and API |
+| `yarn prisma:generate` | Generate the Prisma client |
+| `yarn prisma:migrate` | Run Prisma migrations in development |
+| `yarn db:up` | Start PostgreSQL with Docker Compose |
+| `yarn db:down` | Stop PostgreSQL |
+
+## HealOps / Sentry Monitoring
+
+Both apps initialize Sentry when a DSN is configured. The API exposes `GET /debug/error` so HealOps demos can generate a real server error; it is disabled unless `ENABLE_TEST_ERRORS=true`.
+
+## License
+
+No license has been added yet.
