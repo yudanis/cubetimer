@@ -2,12 +2,19 @@ export type Penalty = "none" | "+2" | "dnf";
 
 export type CubeEvent = "222" | "333" | "444" | "555" | "666" | "777";
 
+const FACES = ["U", "D", "L", "R", "F", "B"] as const;
+type Face = (typeof FACES)[number];
+
+export interface ScrambleMoveGroup {
+  wideLayers: number;
+  faces: readonly Face[];
+}
+
 export interface CubeEventInfo {
   id: CubeEvent;
   label: string;
   scrambleLength: number;
-  maxWideLayers: number;
-  faces: readonly Face[];
+  moveGroups: readonly ScrambleMoveGroup[];
 }
 
 export const DEFAULT_CUBE_EVENT: CubeEvent = "333";
@@ -21,51 +28,56 @@ export interface Solve {
   event?: CubeEvent;
 }
 
-const FACES = ["U", "D", "L", "R", "F", "B"] as const;
-type Face = (typeof FACES)[number];
-
 export const CUBE_EVENTS: readonly CubeEventInfo[] = [
   {
     id: "222",
     label: "2x2",
     scrambleLength: 11,
-    maxWideLayers: 1,
-    faces: ["R", "U", "F"],
+    moveGroups: [{ wideLayers: 1, faces: ["R", "U", "F"] }],
   },
   {
     id: "333",
     label: "3x3",
     scrambleLength: 20,
-    maxWideLayers: 1,
-    faces: FACES,
+    moveGroups: [{ wideLayers: 1, faces: FACES }],
   },
   {
     id: "444",
     label: "4x4",
     scrambleLength: 40,
-    maxWideLayers: 2,
-    faces: FACES,
+    moveGroups: [
+      { wideLayers: 1, faces: FACES },
+      { wideLayers: 2, faces: ["R", "U", "F"] },
+    ],
   },
   {
     id: "555",
     label: "5x5",
     scrambleLength: 60,
-    maxWideLayers: 3,
-    faces: FACES,
+    moveGroups: [
+      { wideLayers: 1, faces: FACES },
+      { wideLayers: 2, faces: FACES },
+    ],
   },
   {
     id: "666",
     label: "6x6",
     scrambleLength: 80,
-    maxWideLayers: 3,
-    faces: FACES,
+    moveGroups: [
+      { wideLayers: 1, faces: FACES },
+      { wideLayers: 2, faces: FACES },
+      { wideLayers: 3, faces: ["R", "U", "F"] },
+    ],
   },
   {
     id: "777",
     label: "7x7",
     scrambleLength: 100,
-    maxWideLayers: 3,
-    faces: FACES,
+    moveGroups: [
+      { wideLayers: 1, faces: FACES },
+      { wideLayers: 2, faces: FACES },
+      { wideLayers: 3, faces: FACES },
+    ],
   },
 ];
 
@@ -205,31 +217,39 @@ function formatMove(face: Face, wideLayers: number, modifier: string): string {
   return `${wideLayers}${face}w${modifier}`;
 }
 
+interface ScrambleMove {
+  face: Face;
+  wideLayers: number;
+}
+
+function scrambleMoves(info: CubeEventInfo): ScrambleMove[] {
+  return info.moveGroups.flatMap((group) =>
+    group.faces.map((face) => ({ face, wideLayers: group.wideLayers })),
+  );
+}
+
 export function generateScramble(
   event: CubeEvent = DEFAULT_CUBE_EVENT,
 ): string {
   const info = cubeEventInfo(event);
+  const candidates = scrambleMoves(info);
   const moves: string[] = [];
   let prev: Face | null = null;
   let prev2: Face | null = null;
 
   for (let i = 0; i < info.scrambleLength; i += 1) {
-    let face: Face = info.faces[0] ?? "U";
+    let candidate = candidates[0] ?? { face: "U" as Face, wideLayers: 1 };
     do {
-      face =
-        info.faces[Math.floor(Math.random() * info.faces.length)] ?? "U";
-    } while (isRedundant(face, prev, prev2));
+      candidate =
+        candidates[Math.floor(Math.random() * candidates.length)] ?? candidate;
+    } while (isRedundant(candidate.face, prev, prev2));
 
-    const wideLayers =
-      info.maxWideLayers <= 1
-        ? 1
-        : 1 + Math.floor(Math.random() * info.maxWideLayers);
     const modifier =
       MODIFIERS[Math.floor(Math.random() * MODIFIERS.length)] ?? "";
 
-    moves.push(formatMove(face, wideLayers, modifier));
+    moves.push(formatMove(candidate.face, candidate.wideLayers, modifier));
     prev2 = prev;
-    prev = face;
+    prev = candidate.face;
   }
 
   return moves.join(" ");
