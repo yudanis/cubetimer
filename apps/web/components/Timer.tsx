@@ -1,0 +1,454 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  averageOf,
+  bestTimeMs,
+  CUBE_EVENTS,
+  cubeEventInfo,
+  DEFAULT_CUBE_EVENT,
+  effectiveTimeMs,
+  formatTime,
+  generateScramble,
+  isCubeEvent,
+  normalizeCubeEvent,
+  type CubeEvent,
+  type Penalty,
+  type Solve,
+} from "@cubetimer/shared";
+
+const STORAGE_KEY = "cubetimer.solves.v1";
+const EVENT_STORAGE_KEY = "cubetimer.event.v1";
+const READY_HOLD_MS = 300;
+
+function makeId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function formatAverage(value: number | "DNF" | null): string {
+  if (value === null) {
+    return "-";
+  }
+  if (value === "DNF") {
+    return "DNF";
+  }
+  return formatTime(value);
+}
+
+export default function Timer() {
+  const [event, setEvent] = useState<CubeEvent>(DEFAULT_CUBE_EVENT);
+  const [ready, setReady] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const [scramble, setScramble] = useState("");
+  const [solves, setSolves] = useState<Solve[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+
+  const startRef = useRef<number | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const scrambleRef = useRef("");
+  const eventRef = useRef<CubeEvent>(DEFAULT_CUBE_EVENT);
+  const readyRef = useRef(false);
+  const runningRef = useRef(false);
+
+  useEffect(() => {
+    scrambleRef.current = scramble;
+  }, [scramble]);
+
+  useEffect(() => {
+    eventRef.current = event;
+  }, [event]);
+
+  useEffect(() => {
+    runningRef.current = running;
+  }, [running]);
+
+  useEffect(() => {
+    let initialEvent = DEFAULT_CUBE_EVENT;
+    try {
+      const savedEvent = window.localStorage.getItem(EVENT_STORAGE_KEY);
+      if (isCubeEvent(savedEvent)) {
+        initialEvent = savedEvent;
+      }
+    } catch {
+      // Ignore unavailable storage.
+    }
+
+    eventRef.current = initialEvent;
+    setEvent(initialEvent);
+    const initialScramble = generateScramble(initialEvent);
+    scrambleRef.current = initialScramble;
+    setScramble(initialScramble);
+
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Solve[];
+        if (Array.isArray(parsed)) {
+          setSolves(
+            parsed.map((solve) => ({
+              ...solve,
+              event: normalizeCubeEvent(solve.event),
+            })),
+          );
+        }
+      }
+    } catch {
+      // Ignore corrupt or unavailable storage.
+    }
+
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(solves));
+    } catch {
+      // Storage might be unavailable (private mode); keep in-memory only.
+    }
+  }, [hydrated, solves]);
+
+  const tick = useCallback(() => {
+    if (startRef.current === null) {
+      return;
+    }
+    setElapsed(performance.now() - startRef.current);
+    frameRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  const cancelHold = useCallback(() => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHolding(false);
+    readyRef.current = false;
+    setReady(false);
+  }, []);
+
+  const stop = useCallback(() => {
+    if (startRef.current === null) {
+      return;
+    }
+
+    const timeMs = performance.now() - startRef.current;
+    startRef.current = null;
+
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+
+    cancelHold();
+    setRunning(false);
+    runningRef.current = false;
+    setElapsed(0);
+
+    const solve: Solve = {
+      id: makeId(),
+      scramble: scrambleRef.current,
+      timeMs: Math.round(timeMs),
+      penalty: "none",
+      createdAt: new Date().toISOString(),
+      event: eventRef.current,
+    };
+
+    setSolves((prev) => [solve, ...prev].slice(0, 500));
+    const nextScramble = generateScramble(eventRef.current);
+    scrambleRef.current = nextScramble;
+    setScramble(nextScramble);
+  }, [cancelHold]);
+
+  const start = useCallback(() => {
+    cancelHold();
+    startRef.current = performance.now();
+    runningRef.current = true;
+    setElapsed(0);
+    setRunning(true);
+    frameRef.current = requestAnimationFrame(tick);
+  }, [cancelHold, tick]);
+
+  const selectEvent = useCallback((nextEvent: CubeEvent) => {
+    if (nextEvent === eventRef.current || runningRef.current) {
+      return;
+    }
+
+    cancelHold();
+    eventRef.current = nextEvent;
+    setEvent(nextEvent);
+
+    const nextScramble = generateScramble(nextEvent);
+    scrambleRef.current = nextScramble;
+    setScramble(nextScramble);
+
+    try {
+      window.localStorage.setItem(EVENT_STORAGE_KEY, nextEvent);
+    } catch {
+      // Ignore unavailable storage.
+    }
+  }, [cancelHold]);
+
+  useEffect(() => {
+    const isEditable = (target: EventTarget | null): boolean => {
+      const element = target as HTMLElement | null;
+      return Boolean(
+        element &&
+          (element.tagName === "INPUT" ||
+            element.tagName === "TEXTAREA" ||
+            element.isContentEditable),
+      );
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || isEditable(event.target)) {
+        return;
+      }
+
+      event.preventDefault();
+      if (event.repeat) {
+        return;
+      }
+
+      if (runningRef.current) {
+        stop();
+        return;
+      }
+
+      if (holdTimerRef.current !== null || readyRef.current) {
+        return;
+      }
+
+      setHolding(true);
+      holdTimerRef.current = window.setTimeout(() => {
+        holdTimerRef.current = null;
+        setHolding(false);
+        readyRef.current = true;
+        setReady(true);
+      }, READY_HOLD_MS);
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code !== "Space") {
+        return;
+      }
+
+      if (
+        runningRef.current ||
+        (!readyRef.current && holdTimerRef.current === null)
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      const wasReady = readyRef.current;
+      cancelHold();
+      if (wasReady) {
+        start();
+      }
+    };
+
+    const onBlur = () => {
+      cancelHold();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    };
+  }, [cancelHold, start, stop]);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+      }
+    };
+  }, []);
+
+  const setPenalty = (id: string, penalty: Penalty) => {
+    setSolves((prev) =>
+      prev.map((solve) =>
+        solve.id === id ? { ...solve, penalty } : solve,
+      ),
+    );
+  };
+
+  const removeSolve = (id: string) => {
+    setSolves((prev) => prev.filter((solve) => solve.id !== id));
+  };
+
+  const activeEvent = cubeEventInfo(event);
+  const eventSolves = solves.filter(
+    (solve) => normalizeCubeEvent(solve.event) === event,
+  );
+
+  const resetSession = () => {
+    if (eventSolves.length === 0) {
+      return;
+    }
+    if (
+      window.confirm(`Clear all ${activeEvent.label} solves in this session?`)
+    ) {
+      setSolves((prev) =>
+        prev.filter((solve) => normalizeCubeEvent(solve.event) !== event),
+      );
+    }
+  };
+
+  const ao5 = averageOf(eventSolves, 5);
+  const ao12 = averageOf(eventSolves, 12);
+  const best = bestTimeMs(eventSolves);
+  const last = eventSolves[0];
+  const lastEffective = last ? effectiveTimeMs(last) : null;
+
+  const display = running
+    ? formatTime(elapsed)
+    : ready
+      ? "0.000"
+      : last
+        ? lastEffective === null
+          ? "DNF"
+          : formatTime(lastEffective)
+        : "0.000";
+
+  const hint = running
+    ? "Press Space to stop"
+    : ready
+      ? "Release Space to start"
+      : holding
+        ? "Keep holding..."
+        : "Hold Space until green, then release";
+
+  return (
+    <section className="timer">
+      <div className="events" role="group" aria-label="WCA event">
+        {CUBE_EVENTS.map((eventInfo) => (
+          <button
+            key={eventInfo.id}
+            type="button"
+            aria-pressed={eventInfo.id === event}
+            disabled={running}
+            onClick={() => selectEvent(eventInfo.id)}
+          >
+            {eventInfo.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="scramble" aria-live="polite">
+        <span className="label">Scramble &middot; {activeEvent.label}</span>
+        <p>{scramble || "Generating..."}</p>
+      </div>
+
+      <div
+        className={`clock${running ? " running" : ready ? " ready" : ""}`}
+        aria-live="off"
+      >
+        {display}
+      </div>
+      <p className="hint">{hint}</p>
+
+      <div className="stats">
+        <Stat label="Best" value={best === null ? "-" : formatTime(best)} />
+        <Stat label="Ao5" value={formatAverage(ao5)} />
+        <Stat label="Ao12" value={formatAverage(ao12)} />
+        <Stat label="Solves" value={String(eventSolves.length)} />
+      </div>
+
+      <div className="historyHeader">
+        <h2>History</h2>
+        <button
+          type="button"
+          className="ghost"
+          onClick={resetSession}
+          disabled={eventSolves.length === 0}
+        >
+          Reset
+        </button>
+      </div>
+
+      <ol className="history">
+        {eventSolves.length === 0 ? (
+          <li className="empty">
+            No {activeEvent.label} solves yet. Hit Space to start.
+          </li>
+        ) : (
+          eventSolves.map((solve, index) => {
+            const effective = effectiveTimeMs(solve);
+            return (
+              <li
+                key={solve.id}
+                className={solve.penalty === "dnf" ? "dnf" : undefined}
+              >
+                <span className="index">
+                  #{eventSolves.length - index}
+                </span>
+                <span className="solveTime">
+                  {effective === null ? "DNF" : formatTime(effective)}
+                </span>
+                <span className="solveScramble" title={solve.scramble}>
+                  {solve.scramble}
+                </span>
+                <span className="actions">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPenalty(
+                        solve.id,
+                        solve.penalty === "+2" ? "none" : "+2",
+                      )
+                    }
+                    aria-pressed={solve.penalty === "+2"}
+                  >
+                    +2
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPenalty(
+                        solve.id,
+                        solve.penalty === "dnf" ? "none" : "dnf",
+                      )
+                    }
+                    aria-pressed={solve.penalty === "dnf"}
+                  >
+                    DNF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeSolve(solve.id)}
+                    aria-label="Delete solve"
+                  >
+                    Del
+                  </button>
+                </span>
+              </li>
+            );
+          })
+        )}
+      </ol>
+    </section>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="stat">
+      <span className="statLabel">{label}</span>
+      <span className="statValue">{value}</span>
+    </div>
+  );
+}

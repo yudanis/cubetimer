@@ -1,0 +1,26 @@
+# builds
+dist/
+.next/
+out/
+*.tsbuildinfo
+
+# dependencies
+node_modules/
+.yarn/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# prisma
+*.db
+*.db-journal
+
+# logs
+*.log
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/

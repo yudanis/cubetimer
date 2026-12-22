@@ -1,0 +1,26 @@
+{
+  "name": "cubetimer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rubik's Cube speedcubing timer (monitored application for HealOps)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "yarn workspace @cubetimer/web dev",
+    "dev:api": "yarn workspace @cubetimer/api dev",
+    "build": "yarn workspace @cubetimer/web build && yarn workspace @cubetimer/api build",
+    "typecheck": "yarn workspace @cubetimer/web typecheck && yarn workspace @cubetimer/api typecheck",
+    "prisma:generate": "yarn workspace @cubetimer/api prisma:generate",
+    "prisma:migrate": "yarn workspace @cubetimer/api prisma:migrate",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "dotenv-cli": "^7.4.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

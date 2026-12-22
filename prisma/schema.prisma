@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Solve {
+  id         String   @id @default(cuid())
+  sessionId  String   @default("default")
+  scramble   String
+  timeMs     Int
+  penalty    String   @default("none")
+  effectiveMs Int
+  createdAt  DateTime @default(now())
+
+  @@index([sessionId, createdAt])
+}
