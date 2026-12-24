@@ -8,16 +8,18 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 - WCA-style scrambles using the same move notation sets as TNoodle-WCA-1.2.3
 - Hold-to-ready timer: hold Space for 300ms until green, then release to start; press Space to stop
 - Session statistics per event: best time, Ao5, Ao12, and solve count
+- Progress graph per event with solve times, rolling Ao5, and PB progression
 - Per-event history with `+2`, DNF, and delete controls
 - Per-event session reset
-- Local persistence in `localStorage`, including migration of older solves to 3x3
+- Local-first persistence in IndexedDB with automatic migration from legacy `localStorage` data
+- Rolling retention of the latest 500 solves per event to keep practice data lightweight
 - NestJS API foundation with health, solve persistence, Prisma, PostgreSQL, and Sentry instrumentation
 
 ## Tech Stack
 
 - **Web:** Next.js 14, React 18, TypeScript
 - **API:** NestJS 10, Prisma 5, PostgreSQL 16
-- **Shared:** `@cubetimer/shared` workspace for event metadata, scramble generation, timing, and statistics
+- **Shared:** `@cubetimer/shared` workspace for event metadata, scramble generation, timing, statistics, and progress series
 - **Monitoring:** Sentry for web and API, with a development-only test error endpoint
 - **Package manager:** Yarn workspaces
 
@@ -120,7 +122,7 @@ This aligns notation and allowed moves with official TNoodle output, but CubeTim
 | `POST` | `/solves` | Create a solve (`scramble`, `timeMs`, `penalty`, `sessionId`) |
 | `GET` | `/debug/error` | Trigger a demo error when `ENABLE_TEST_ERRORS=true` |
 
-The timer currently stores solves in the browser with `localStorage`; the API and Prisma schema provide the foundation for server-side persistence.
+The timer stores solves locally in IndexedDB, with a rolling 500-solve limit per event. The API and Prisma schema remain available for future server-side persistence or explicit sync.
 
 ## Scripts
 

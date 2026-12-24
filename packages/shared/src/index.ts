@@ -180,6 +180,40 @@ export function bestTimeMs(solves: Solve[]): number | null {
   return best;
 }
 
+export interface ProgressPoint {
+  id: string;
+  createdAt: string;
+  index: number;
+  timeMs: number | null;
+  pbMs: number | null;
+  ao5Ms: number | "DNF" | null;
+}
+
+export function buildProgressSeries(solves: Solve[]): ProgressPoint[] {
+  const chronological = [...solves].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
+  );
+  let pb: number | null = null;
+
+  return chronological.map((solve, index) => {
+    const time = effectiveTimeMs(solve);
+    if (time !== null && (pb === null || time < pb)) {
+      pb = time;
+    }
+
+    const rollingWindow = chronological.slice(Math.max(0, index - 4), index + 1);
+
+    return {
+      id: solve.id,
+      createdAt: solve.createdAt,
+      index: index + 1,
+      timeMs: time,
+      pbMs: pb,
+      ao5Ms: averageOf(rollingWindow, 5),
+    };
+  });
+}
+
 const MODIFIERS = ["", "'", "2"] as const;
 const AXES: Record<Face, string> = {
   U: "y",

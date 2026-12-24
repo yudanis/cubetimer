@@ -17,7 +17,16 @@ import {
   type Solve,
 } from "@cubetimer/shared";
 
-const STORAGE_KEY = "cubetimer.solves.v1";
+import {
+  addSolve,
+  clearEvent,
+  deleteSolve,
+  loadSolves,
+  MAX_SOLVES_PER_EVENT,
+  saveSolve,
+} from "../lib/solveStore";
+import ProgressChart from "./ProgressChart";
+
 const EVENT_STORAGE_KEY = "cubetimer.event.v1";
 const READY_HOLD_MS = 300;
 
@@ -41,7 +50,6 @@ export default function Timer() {
   const [holding, setHolding] = useState(false);
   const [scramble, setScramble] = useState("");
   const [solves, setSolves] = useState<Solve[]>([]);
-  const [hydrated, setHydrated] = useState(false);
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
 
@@ -66,6 +74,7 @@ export default function Timer() {
   }, [running]);
 
   useEffect(() => {
+    let cancelled = false;
     let initialEvent = DEFAULT_CUBE_EVENT;
     try {
       const savedEvent = window.localStorage.getItem(EVENT_STORAGE_KEY);
@@ -82,36 +91,20 @@ export default function Timer() {
     scrambleRef.current = initialScramble;
     setScramble(initialScramble);
 
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Solve[];
-        if (Array.isArray(parsed)) {
-          setSolves(
-            parsed.map((solve) => ({
-              ...solve,
-              event: normalizeCubeEvent(solve.event),
-            })),
-          );
+    loadSolves()
+      .then((stored) => {
+        if (!cancelled) {
+          setSolves(stored);
         }
-      }
-    } catch {
-      // Ignore corrupt or unavailable storage.
-    }
+      })
+      .catch(() => {
+        // Keep in-memory only if local storage is unavailable.
+      });
 
-    setHydrated(true);
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  useEffect(() => {
-    if (!hydrated) {
-      return;
-    }
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(solves));
-    } catch {
-      // Storage might be unavailable (private mode); keep in-memory only.
-    }
-  }, [hydrated, solves]);
 
   const tick = useCallback(() => {
     if (startRef.current === null) {
@@ -149,17 +142,37 @@ export default function Timer() {
     runningRef.current = false;
     setElapsed(0);
 
+    const event = eventRef.current;
     const solve: Solve = {
       id: makeId(),
       scramble: scrambleRef.current,
       timeMs: Math.round(timeMs),
       penalty: "none",
       createdAt: new Date().toISOString(),
-      event: eventRef.current,
+      event,
     };
 
-    setSolves((prev) => [solve, ...prev].slice(0, 500));
-    const nextScramble = generateScramble(eventRef.current);
+    setSolves((prev) => {
+      const next = [solve, ...prev];
+      const sameEvent = next.filter(
+        (item) => normalizeCubeEvent(item.event) === event,
+      );
+      if (sameEvent.length <= MAX_SOLVES_PER_EVENT) {
+        return next;
+      }
+      const keepIds = new Set(
+        sameEvent.slice(0, MAX_SOLVES_PER_EVENT).map((item) => item.id),
+      );
+      return next.filter(
+        (item) =>
+          normalizeCubeEvent(item.event) !== event || keepIds.has(item.id),
+      );
+    });
+    void addSolve(solve, MAX_SOLVES_PER_EVENT).catch(() => {
+      // Keep in-memory only if local storage is unavailable.
+    });
+
+    const nextScramble = generateScramble(event);
     scrambleRef.current = nextScramble;
     setScramble(nextScramble);
   }, [cancelHold]);
@@ -279,15 +292,24 @@ export default function Timer() {
   }, []);
 
   const setPenalty = (id: string, penalty: Penalty) => {
+    const target = solves.find((solve) => solve.id === id);
+    if (!target) {
+      return;
+    }
+    const updated = { ...target, penalty };
     setSolves((prev) =>
-      prev.map((solve) =>
-        solve.id === id ? { ...solve, penalty } : solve,
-      ),
+      prev.map((solve) => (solve.id === id ? updated : solve)),
     );
+    void saveSolve(updated).catch(() => {
+      // Keep in-memory only if local storage is unavailable.
+    });
   };
 
   const removeSolve = (id: string) => {
     setSolves((prev) => prev.filter((solve) => solve.id !== id));
+    void deleteSolve(id).catch(() => {
+      // Keep in-memory only if local storage is unavailable.
+    });
   };
 
   const activeEvent = cubeEventInfo(event);
@@ -305,6 +327,9 @@ export default function Timer() {
       setSolves((prev) =>
         prev.filter((solve) => normalizeCubeEvent(solve.event) !== event),
       );
+      void clearEvent(event).catch(() => {
+        // Keep in-memory only if local storage is unavailable.
+      });
     }
   };
 
@@ -367,6 +392,8 @@ export default function Timer() {
         <Stat label="Ao12" value={formatAverage(ao12)} />
         <Stat label="Solves" value={String(eventSolves.length)} />
       </div>
+
+      <ProgressChart solves={eventSolves} label={activeEvent.label} />
 
       <div className="historyHeader">
         <h2>History</h2>

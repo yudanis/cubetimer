@@ -163,6 +163,145 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.progress {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 28px;
+}
+
+.progressHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.progressHeader .label {
+  margin-bottom: 2px;
+}
+
+.progressHeader h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.progressRanges {
+  display: flex;
+  gap: 4px;
+}
+
+.progressRanges button {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.progressRanges button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(79, 209, 197, 0.12);
+  color: var(--accent);
+}
+
+.progressLegend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-2);
+}
+
+.legendLine {
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--accent);
+}
+
+.legendLine.pb {
+  border-top: 2px dashed var(--accent-2);
+}
+
+.legendNote {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.progressChart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.axisText {
+  fill: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ao5Line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pbLine {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  opacity: 0.9;
+}
+
+.rawPoint {
+  fill: var(--accent-2);
+  fill-opacity: 0.7;
+}
+
+.progressMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.progressEmpty {
+  margin: 0;
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .historyHeader {
   display: flex;
   align-items: center;
