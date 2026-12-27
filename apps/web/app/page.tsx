@@ -4,16 +4,27 @@ export default function HomePage() {
   return (
     <main className="page">
       <header className="topbar">
-        <h1>
-          Cube<span>Timer</span>
-        </h1>
-        <p>2x2&ndash;7x7 speedcubing timer</p>
+        <div className="brand">
+          <img
+            className="brandLogo"
+            src="/logo.svg"
+            alt=""
+            width={48}
+            height={48}
+          />
+          <div>
+            <h1>
+              Cube<span>Pace</span>
+            </h1>
+            <p>2x2&ndash;7x7 speedcubing timer</p>
+          </div>
+        </div>
       </header>
 
       <Timer />
 
       <footer className="footer">
-        Monitored by HealOps &middot; MVP foundation
+        CubePace &middot; Monitored by HealOps &middot; MVP foundation
       </footer>
     </main>
   );

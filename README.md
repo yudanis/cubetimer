@@ -1,4 +1,4 @@
-# CubeTimer
+# CubePace
 
 A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a monitored application for the HealOps self-healing MVP.
 
@@ -100,7 +100,7 @@ Never commit `.env` files or real secrets.
 
 ## Scramble Generation
 
-CubeTimer generates WCA-style random-move scrambles with the following move sets, matching TNoodle-WCA-1.2.3 notation:
+CubePace generates WCA-style random-move scrambles with the following move sets, matching TNoodle-WCA-1.2.3 notation:
 
 | Event | Scramble Length | Allowed Moves |
 | --- | ---: | --- |
@@ -111,7 +111,7 @@ CubeTimer generates WCA-style random-move scrambles with the following move sets
 | 6x6 | 80 | Outer all faces; 2-layer wide all faces; 3-layer wide `3Rw/3Uw/3Fw` |
 | 7x7 | 100 | Outer all faces; 2-layer wide all faces; 3-layer wide all faces |
 
-This aligns notation and allowed moves with official TNoodle output, but CubeTimer does not implement TNoodle's random-state algorithms for 2x2–4x4.
+This aligns notation and allowed moves with official TNoodle output, but CubePace does not implement TNoodle's random-state algorithms for 2x2–4x4.
 
 ## API
 
