@@ -113,11 +113,6 @@ resource "google_cloud_run_v2_service" "api" {
       }
 
       env {
-        name  = "PORT"
-        value = "8080"
-      }
-
-      env {
         name  = "ENABLE_TEST_ERRORS"
         value = "false"
       }
