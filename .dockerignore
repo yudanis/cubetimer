@@ -1,0 +1,30 @@
+# Build output and local dependencies
+node_modules
+**/node_modules
+.next
+**/.next
+dist
+**/dist
+out
+**/out
+*.tsbuildinfo
+
+# Secrets and local environment
+**/.env
+**/.env.*
+!**/.env.example
+
+# Git and local tooling
+.git
+.gitignore
+.github
+infra
+terraform.tfstate
+terraform.tfstate.*
+*.tfplan
+*.log
+.DS_Store
+
+# Local-only project files
+docker-compose.yml
+README.md

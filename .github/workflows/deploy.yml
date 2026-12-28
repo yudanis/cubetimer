@@ -1,0 +1,101 @@
+name: Deploy CubePace
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: cubepace
+  REGION: asia-southeast2
+  ARTIFACT_REPO: cubepace
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - run: yarn install --frozen-lockfile
+      - run: yarn typecheck
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Terraform format
+        run: terraform fmt -check -recursive
+        working-directory: infra/terraform
+
+      - name: Terraform init (no backend)
+        run: terraform init -backend=false
+        working-directory: infra/terraform
+
+      - name: Terraform validate
+        run: terraform validate
+        working-directory: infra/terraform
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push images
+        run: |
+          set -euo pipefail
+          IMAGE_BASE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}"
+
+          docker build -f apps/web/Dockerfile -t "${IMAGE_BASE}/web:${IMAGE_TAG}" .
+          docker push "${IMAGE_BASE}/web:${IMAGE_TAG}"
+
+          docker build -f apps/api/Dockerfile -t "${IMAGE_BASE}/api:${IMAGE_TAG}" .
+          docker push "${IMAGE_BASE}/api:${IMAGE_TAG}"
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Terraform init
+        run: terraform init
+        working-directory: infra/terraform
+
+      - name: Terraform apply
+        run: |
+          terraform apply -auto-approve \
+            -var="web_image_tag=${IMAGE_TAG}" \
+            -var="api_image_tag=${IMAGE_TAG}"
+        working-directory: infra/terraform
+
+      - name: Apply Prisma migrations
+        run: |
+          gcloud run jobs execute cubepace-migrate \
+            --project="${PROJECT_ID}" \
+            --region="${REGION}" \
+            --wait

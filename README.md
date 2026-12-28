@@ -139,6 +139,81 @@ Run scripts from the repository root:
 | `yarn db:up` | Start PostgreSQL with Docker Compose |
 | `yarn db:down` | Stop PostgreSQL |
 
+## Deploying to Cloud Run
+
+Infrastructure lives in `infra/terraform/`. The stack uses:
+
+- Cloud Run for the web app and API
+- Artifact Registry for Docker images
+- Secret Manager for the external Postgres `DATABASE_URL`
+- GitHub Actions + Workload Identity Federation for deployment on pushes to `main`
+- GCS for Terraform remote state
+- A Cloud Run job (`cubepace-migrate`) to run Prisma migrations
+
+### 1. Prerequisites
+
+Enable billing on the GCP project, install Terraform, and create the Terraform state bucket once:
+
+```bash
+brew install hashicorp/tap/terraform
+
+gcloud storage buckets create gs://cubepace-tfstate \
+  --project=cubepace \
+  --location=asia-southeast2 \
+  --uniform-bucket-level-access
+
+gcloud storage buckets update gs://cubepace-tfstate --versioning
+```
+
+If the bucket name is unavailable, choose another globally unique name and update both `tf_state_bucket` and the backend in `infra/terraform/versions.tf`.
+
+### 2. Create the database secret
+
+Create a free Postgres database on Neon or Supabase, then store its connection string in Secret Manager:
+
+```bash
+gcloud services enable secretmanager.googleapis.com --project=cubepace
+
+gcloud secrets create cubepace-database-url \
+  --project=cubepace \
+  --replication-policy=automatic
+
+printf '%s' 'postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require' \
+  | gcloud secrets versions add cubepace-database-url \
+      --project=cubepace \
+      --data-file=-
+```
+
+### 3. Bootstrap infrastructure
+
+```bash
+cd infra/terraform
+terraform init
+terraform apply -var="manage_workloads=false"
+```
+
+The first apply creates APIs, Artifact Registry, service accounts, Secret Manager access, the deployment service account, and Workload Identity Federation. `manage_workloads=false` defers the Cloud Run services until the first images are pushed.
+
+Configure these GitHub Actions repository **Variables** (Settings → Secrets and variables → Actions → Variables) from the Terraform outputs:
+
+```bash
+terraform output -raw github_workload_identity_provider
+terraform output -raw github_deployer_service_account
+```
+
+- `GCP_WORKLOAD_IDENTITY_PROVIDER`
+- `GCP_DEPLOYER_SERVICE_ACCOUNT`
+
+### 4. Deploy on merge to `main`
+
+Merge a change to `main`; `.github/workflows/deploy.yml` then:
+
+1. Builds and pushes the web and API images to Artifact Registry
+2. Applies Terraform with the new image tags
+3. Executes the Prisma migration job
+
+The API is private by default (`api_public = false`). To expose it publicly, set `api_public = true` in `variables.tf`.
+
 ## HealOps / Sentry Monitoring
 
 Both apps initialize Sentry when a DSN is configured. The API exposes `GET /debug/error` so HealOps demos can generate a real server error; it is disabled unless `ENABLE_TEST_ERRORS=true`.
