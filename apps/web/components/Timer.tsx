@@ -44,6 +44,39 @@ function formatAverage(value: number | "DNF" | null): string {
   return formatTime(value);
 }
 
+async function copyToClipboard(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Fall through to the legacy copy path.
+  }
+
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand("copy");
+    textarea.remove();
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+type Feedback =
+  | "scramble"
+  | "shared"
+  | "shareCopied"
+  | `solve:${string}`
+  | null;
+
 export default function Timer() {
   const [event, setEvent] = useState<CubeEvent>(DEFAULT_CUBE_EVENT);
   const [ready, setReady] = useState(false);
@@ -52,14 +85,27 @@ export default function Timer() {
   const [solves, setSolves] = useState<Solve[]>([]);
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [feedback, setFeedback] = useState<Feedback>(null);
 
   const startRef = useRef<number | null>(null);
   const frameRef = useRef<number | null>(null);
   const holdTimerRef = useRef<number | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
   const scrambleRef = useRef("");
   const eventRef = useRef<CubeEvent>(DEFAULT_CUBE_EVENT);
   const readyRef = useRef(false);
   const runningRef = useRef(false);
+
+  const showFeedback = useCallback((next: Exclude<Feedback, null>) => {
+    setFeedback(next);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      feedbackTimerRef.current = null;
+      setFeedback(null);
+    }, 1800);
+  }, []);
 
   useEffect(() => {
     scrambleRef.current = scramble;
@@ -288,6 +334,9 @@ export default function Timer() {
       if (frameRef.current !== null) {
         cancelAnimationFrame(frameRef.current);
       }
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
     };
   }, []);
 
@@ -357,6 +406,53 @@ export default function Timer() {
         ? "Keep holding..."
         : "Hold Space until green, then release";
 
+  const copyScramble = async () => {
+    if (!scramble || !(await copyToClipboard(scramble))) {
+      return;
+    }
+    showFeedback("scramble");
+  };
+
+  const copySolveScramble = async (solve: Solve) => {
+    if (!solve.scramble || !(await copyToClipboard(solve.scramble))) {
+      return;
+    }
+    showFeedback(`solve:${solve.id}`);
+  };
+
+  const share = async () => {
+    const url = window.location.href;
+    const result = last
+      ? `${lastEffective === null ? "DNF" : formatTime(lastEffective)} on ${activeEvent.label}`
+      : null;
+    const text = result
+      ? `I just got ${result} in CubePace!`
+      : "Try CubePace — a speedcubing timer for 2x2–7x7!";
+    const shareNavigator = navigator as Navigator & {
+      share?: (data: {
+        title?: string;
+        text?: string;
+        url?: string;
+      }) => Promise<void>;
+    };
+
+    if (typeof shareNavigator.share === "function") {
+      try {
+        await shareNavigator.share({ title: "CubePace", text, url });
+        showFeedback("shared");
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    if (await copyToClipboard(`${text} ${url}`)) {
+      showFeedback("shareCopied");
+    }
+  };
+
   return (
     <section className="timer">
       <div className="events" role="group" aria-label="WCA event">
@@ -373,9 +469,20 @@ export default function Timer() {
         ))}
       </div>
 
-      <div className="scramble" aria-live="polite">
-        <span className="label">Scramble &middot; {activeEvent.label}</span>
-        <p>{scramble || "Generating..."}</p>
+      <div className="scramble">
+        <div className="scrambleHeader">
+          <span className="label">Scramble &middot; {activeEvent.label}</span>
+          <button
+            type="button"
+            className="miniButton"
+            onClick={copyScramble}
+            disabled={!scramble}
+            aria-label="Copy scramble"
+          >
+            {feedback === "scramble" ? "Copied!" : "Copy scramble"}
+          </button>
+        </div>
+        <p aria-live="polite">{scramble || "Generating..."}</p>
       </div>
 
       <div
@@ -385,6 +492,20 @@ export default function Timer() {
         {display}
       </div>
       <p className="hint">{hint}</p>
+      <div className="shareRow">
+        <button
+          type="button"
+          className="miniButton"
+          onClick={share}
+          aria-label="Share CubePace result"
+        >
+          {feedback === "shared"
+            ? "Shared!"
+            : feedback === "shareCopied"
+              ? "Link copied!"
+              : "Share"}
+        </button>
+      </div>
 
       <div className="stats">
         <Stat label="Best" value={best === null ? "-" : formatTime(best)} />
@@ -430,6 +551,13 @@ export default function Timer() {
                   {solve.scramble}
                 </span>
                 <span className="actions">
+                  <button
+                    type="button"
+                    onClick={() => copySolveScramble(solve)}
+                    aria-label="Copy solve scramble"
+                  >
+                    {feedback === `solve:${solve.id}` ? "Copied" : "Copy"}
+                  </button>
                   <button
                     type="button"
                     onClick={() =>

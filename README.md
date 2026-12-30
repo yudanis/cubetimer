@@ -9,7 +9,9 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 - Hold-to-ready timer: hold Space for 300ms until green, then release to start; press Space to stop
 - Session statistics per event: best time, Ao5, Ao12, and solve count
 - Progress graph per event with solve times, rolling Ao5, and PB progression
-- Per-event history with `+2`, DNF, and delete controls
+- Copy current scramble or any history solve scramble to the clipboard
+- Share the app or latest solve result through the Web Share API with clipboard fallback
+- Per-event history with `+2`, DNF, copy scramble, and delete controls
 - Per-event session reset
 - Local-first persistence in IndexedDB with automatic migration from legacy `localStorage` data
 - Rolling retention of the latest 500 solves per event to keep practice data lightweight
@@ -111,7 +113,7 @@ CubePace generates WCA-style random-move scrambles with the following move sets,
 | 6x6 | 80 | Outer all faces; 2-layer wide all faces; 3-layer wide `3Rw/3Uw/3Fw` |
 | 7x7 | 100 | Outer all faces; 2-layer wide all faces; 3-layer wide all faces |
 
-This aligns notation and allowed moves with official TNoodle output, but CubePace does not implement TNoodle's random-state algorithms for 2x2–4x4.
+This aligns notation and allowed moves with official TNoodle output, but CubePace uses random-move generation rather than TNoodle's random-state algorithms for 2x2–4x4. For 4x4–7x7, generated scrambles are rejected and retried when any face's center would be at least two-thirds solved.
 
 ## API
 
