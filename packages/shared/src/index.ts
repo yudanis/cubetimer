@@ -254,25 +254,169 @@ function formatMove(face: Face, wideLayers: number, modifier: string): string {
 interface ScrambleMove {
   face: Face;
   wideLayers: number;
+  modifier: string;
 }
 
-function scrambleMoves(info: CubeEventInfo): ScrambleMove[] {
+interface CenterSticker {
+  position: [number, number, number];
+  normal: [number, number, number];
+  color: Face;
+}
+
+const FACE_ORIENTATION: Record<
+  Face,
+  { axis: 0 | 1 | 2; sign: 1 | -1; normal: [number, number, number] }
+> = {
+  U: { axis: 1, sign: 1, normal: [0, 1, 0] },
+  D: { axis: 1, sign: -1, normal: [0, -1, 0] },
+  L: { axis: 0, sign: -1, normal: [-1, 0, 0] },
+  R: { axis: 0, sign: 1, normal: [1, 0, 0] },
+  F: { axis: 2, sign: 1, normal: [0, 0, 1] },
+  B: { axis: 2, sign: -1, normal: [0, 0, -1] },
+};
+
+function rotateCenterVector(
+  vector: [number, number, number],
+  axis: [number, number, number],
+  modifier: string,
+): [number, number, number] {
+  const dot =
+    vector[0] * axis[0] + vector[1] * axis[1] + vector[2] * axis[2];
+
+  if (modifier === "2") {
+    return [
+      2 * dot * axis[0] - vector[0],
+      2 * dot * axis[1] - vector[1],
+      2 * dot * axis[2] - vector[2],
+    ];
+  }
+
+  const sine = modifier === "'" ? 1 : -1;
+  const cross: [number, number, number] = [
+    axis[1] * vector[2] - axis[2] * vector[1],
+    axis[2] * vector[0] - axis[0] * vector[2],
+    axis[0] * vector[1] - axis[1] * vector[0],
+  ];
+
+  return [
+    cross[0] * sine + axis[0] * dot,
+    cross[1] * sine + axis[1] * dot,
+    cross[2] * sine + axis[2] * dot,
+  ];
+}
+
+function buildCenterStickers(size: number): CenterSticker[] {
+  const limit = size - 1;
+  const centerCoordinates: number[] = [];
+  for (let coordinate = -limit + 2; coordinate <= limit - 2; coordinate += 2) {
+    centerCoordinates.push(coordinate);
+  }
+
+  const stickers: CenterSticker[] = [];
+  for (const face of FACES) {
+    const { axis, normal } = FACE_ORIENTATION[face];
+    const otherAxes = [0, 1, 2].filter((candidate) => candidate !== axis);
+
+    for (const first of centerCoordinates) {
+      for (const second of centerCoordinates) {
+        const position: [number, number, number] = [0, 0, 0];
+        position[axis] = FACE_ORIENTATION[face].sign * limit;
+        position[otherAxes[0] as 0 | 1 | 2] = first;
+        position[otherAxes[1] as 0 | 1 | 2] = second;
+        stickers.push({
+          position,
+          normal: [normal[0], normal[1], normal[2]],
+          color: face,
+        });
+      }
+    }
+  }
+  return stickers;
+}
+
+function faceFromNormal(normal: [number, number, number]): Face {
+  if (normal[0] === 1) return "R";
+  if (normal[0] === -1) return "L";
+  if (normal[1] === 1) return "U";
+  if (normal[1] === -1) return "D";
+  if (normal[2] === 1) return "F";
+  return "B";
+}
+
+function applyCenterMove(
+  stickers: CenterSticker[],
+  size: number,
+  move: ScrambleMove,
+): void {
+  const { axis, sign, normal } = FACE_ORIENTATION[move.face];
+  const limit = size - 1;
+  const layers = new Set<number>();
+  for (let layer = 0; layer < move.wideLayers; layer += 1) {
+    layers.add(sign * (limit - 2 * layer));
+  }
+
+  for (const sticker of stickers) {
+    if (!layers.has(sticker.position[axis])) {
+      continue;
+    }
+    sticker.position = rotateCenterVector(
+      sticker.position,
+      normal,
+      move.modifier,
+    );
+    sticker.normal = rotateCenterVector(sticker.normal, normal, move.modifier);
+  }
+}
+
+function centersAreMixed(moves: ScrambleMove[], size: number): boolean {
+  if (size < 4) {
+    return true;
+  }
+
+  const stickers = buildCenterStickers(size);
+  for (const move of moves) {
+    applyCenterMove(stickers, size, move);
+  }
+
+  const centerStickerCount = (size - 2) * (size - 2);
+  const solvedThreshold = Math.ceil((centerStickerCount * 2) / 3);
+  const solvedByFace: Record<Face, number> = {
+    U: 0,
+    D: 0,
+    L: 0,
+    R: 0,
+    F: 0,
+    B: 0,
+  };
+
+  for (const sticker of stickers) {
+    if (faceFromNormal(sticker.normal) === sticker.color) {
+      solvedByFace[sticker.color] += 1;
+    }
+  }
+
+  return FACES.every((face) => solvedByFace[face] < solvedThreshold);
+}
+
+function scrambleMoves(
+  info: CubeEventInfo,
+): Array<Omit<ScrambleMove, "modifier">> {
   return info.moveGroups.flatMap((group) =>
     group.faces.map((face) => ({ face, wideLayers: group.wideLayers })),
   );
 }
 
-export function generateScramble(
-  event: CubeEvent = DEFAULT_CUBE_EVENT,
-): string {
-  const info = cubeEventInfo(event);
+function buildScrambleSequence(info: CubeEventInfo): ScrambleMove[] {
   const candidates = scrambleMoves(info);
-  const moves: string[] = [];
+  const moves: ScrambleMove[] = [];
   let prev: Face | null = null;
   let prev2: Face | null = null;
 
   for (let i = 0; i < info.scrambleLength; i += 1) {
-    let candidate = candidates[0] ?? { face: "U" as Face, wideLayers: 1 };
+    let candidate = candidates[0] ?? {
+      face: "U" as Face,
+      wideLayers: 1,
+    };
     do {
       candidate =
         candidates[Math.floor(Math.random() * candidates.length)] ?? candidate;
@@ -281,10 +425,34 @@ export function generateScramble(
     const modifier =
       MODIFIERS[Math.floor(Math.random() * MODIFIERS.length)] ?? "";
 
-    moves.push(formatMove(candidate.face, candidate.wideLayers, modifier));
+    moves.push({
+      face: candidate.face,
+      wideLayers: candidate.wideLayers,
+      modifier,
+    });
     prev2 = prev;
     prev = candidate.face;
   }
 
-  return moves.join(" ");
+  return moves;
+}
+
+export function generateScramble(
+  event: CubeEvent = DEFAULT_CUBE_EVENT,
+): string {
+  const info = cubeEventInfo(event);
+  const size = Number(event[0]);
+  const maxAttempts = 32;
+  let moves: ScrambleMove[] = [];
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    moves = buildScrambleSequence(info);
+    if (centersAreMixed(moves, size)) {
+      break;
+    }
+  }
+
+  return moves
+    .map((move) => formatMove(move.face, move.wideLayers, move.modifier))
+    .join(" ");
 }
