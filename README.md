@@ -11,7 +11,7 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 - Session statistics per event: best time, Ao5, Ao12, and solve count
 - Progress graph per event with solve times, rolling Ao5, and PB progression
 - Copy current scramble or any history solve scramble to the clipboard
-- Share the app or latest solve result through the Web Share API with clipboard fallback
+- Share a result page with time, scramble, and PB status through the Web Share API, with clipboard fallback
 - Installable PWA with offline support after the first online visit (cached app shell, scripts, and styles)
 - Per-event history with `+2`, DNF, copy scramble, and delete controls
 - Per-event session reset
