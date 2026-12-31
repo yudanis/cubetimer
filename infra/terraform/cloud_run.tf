@@ -7,10 +7,11 @@ locals {
 resource "google_cloud_run_v2_service" "web" {
   count = var.manage_workloads ? 1 : 0
 
-  project  = var.project_id
-  name     = "cubepace-web"
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+  project             = var.project_id
+  name                = "cubepace-web"
+  deletion_protection = false
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
 
   template {
     service_account = google_service_account.web.email
@@ -80,10 +81,11 @@ resource "google_cloud_run_v2_service_iam_member" "web_public" {
 resource "google_cloud_run_v2_service" "api" {
   count = var.manage_workloads ? 1 : 0
 
-  project  = var.project_id
-  name     = "cubepace-api"
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+  project             = var.project_id
+  name                = "cubepace-api"
+  deletion_protection = false
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
 
   template {
     service_account = google_service_account.api.email
@@ -169,9 +171,10 @@ resource "google_cloud_run_v2_service_iam_member" "api_public" {
 resource "google_cloud_run_v2_job" "migrate" {
   count = var.manage_workloads ? 1 : 0
 
-  project  = var.project_id
-  name     = "cubepace-migrate"
-  location = var.region
+  project             = var.project_id
+  name                = "cubepace-migrate"
+  deletion_protection = false
+  location            = var.region
 
   template {
     template {
