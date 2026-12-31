@@ -1,6 +1,7 @@
-const CACHE_NAME = "cubepace-static-v5";
+const CACHE_NAME = "cubepace-static-v6";
 const APP_SHELL = [
   "/",
+  "/support",
   "/manifest.webmanifest",
   "/logo.svg",
   "/icon.svg",
@@ -102,8 +103,8 @@ self.addEventListener("fetch", (event) => {
           return response;
         } catch {
           return (
-            (await cache.match("/")) ||
             (await cache.match(request)) ||
+            (await cache.match("/")) ||
             new Response("CubePace is offline and not cached yet.", {
               status: 503,
               headers: { "Content-Type": "text/plain; charset=utf-8" },

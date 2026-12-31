@@ -78,7 +78,10 @@ export default function ShareResult({
         </a>
       </section>
 
-      <footer className="footer">CubePace &middot; speedcubing timer</footer>
+      <footer className="footer">
+        CubePace &middot; speedcubing timer &middot;{" "}
+        <a href="/support">Feedback &amp; Support</a>
+      </footer>
     </main>
   );
 }

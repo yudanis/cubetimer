@@ -24,7 +24,8 @@ export default function HomePage() {
       <Timer />
 
       <footer className="footer">
-        CubePace &middot; Monitored by HealOps &middot; MVP foundation
+        CubePace &middot; Monitored by HealOps &middot; MVP foundation &middot;{" "}
+        <a href="/support">Feedback &amp; Support</a>
       </footer>
     </main>
   );
