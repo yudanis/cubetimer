@@ -1,4 +1,4 @@
-const CACHE_NAME = "cubepace-static-v3";
+const CACHE_NAME = "cubepace-static-v5";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

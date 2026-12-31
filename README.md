@@ -7,7 +7,8 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 - WCA event selector: 2x2, 3x3, 3x3 OH, 3x3 BLD, 3x3 MBLD, 4x4, 4x4 BLD, 5x5, 5x5 BLD, 6x6, 7x7, Clock, Megaminx, Pyraminx, Skewb, Square-1, and FTO
 - 3x3 MBLD generates two numbered 3x3 scrambles per attempt
 - WCA-style scrambles using the same move notation sets as TNoodle-WCA-1.2.3
-- Hold-to-ready timer: hold Space for 300ms until green, then release to start; press Space to stop
+- Mobile-friendly compact event combobox and responsive layout
+- Hold-to-ready timer: hold Space — or press and hold the timer on touch devices — for 300ms until green, then release to start; press Space or tap to stop
 - Session statistics per event: best time, Ao5, Ao12, and solve count
 - Progress graph per event with solve times, rolling Ao5, and PB progression
 - Copy current scramble or any history solve scramble to the clipboard
