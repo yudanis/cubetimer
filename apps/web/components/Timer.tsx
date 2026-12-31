@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   averageOf,
   bestTimeMs,
@@ -65,6 +66,7 @@ export default function Timer() {
   const startRef = useRef<number | null>(null);
   const frameRef = useRef<number | null>(null);
   const holdTimerRef = useRef<number | null>(null);
+  const activePointerRef = useRef<number | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
   const scrambleRef = useRef("");
   const eventRef = useRef<CubeEvent>(DEFAULT_CUBE_EVENT);
@@ -207,6 +209,39 @@ export default function Timer() {
     frameRef.current = requestAnimationFrame(tick);
   }, [cancelHold, tick]);
 
+  const beginHold = useCallback(() => {
+    if (runningRef.current) {
+      stop();
+      return;
+    }
+    if (holdTimerRef.current !== null || readyRef.current) {
+      return;
+    }
+
+    setHolding(true);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      setHolding(false);
+      readyRef.current = true;
+      setReady(true);
+    }, READY_HOLD_MS);
+  }, [stop]);
+
+  const endHold = useCallback(() => {
+    if (
+      runningRef.current ||
+      (!readyRef.current && holdTimerRef.current === null)
+    ) {
+      return;
+    }
+
+    const wasReady = readyRef.current;
+    cancelHold();
+    if (wasReady) {
+      start();
+    }
+  }, [cancelHold, start]);
+
   const selectEvent = useCallback((nextEvent: CubeEvent) => {
     if (nextEvent === eventRef.current || runningRef.current) {
       return;
@@ -234,6 +269,7 @@ export default function Timer() {
         element &&
           (element.tagName === "INPUT" ||
             element.tagName === "TEXTAREA" ||
+            element.tagName === "SELECT" ||
             element.isContentEditable),
       );
     };
@@ -248,22 +284,7 @@ export default function Timer() {
         return;
       }
 
-      if (runningRef.current) {
-        stop();
-        return;
-      }
-
-      if (holdTimerRef.current !== null || readyRef.current) {
-        return;
-      }
-
-      setHolding(true);
-      holdTimerRef.current = window.setTimeout(() => {
-        holdTimerRef.current = null;
-        setHolding(false);
-        readyRef.current = true;
-        setReady(true);
-      }, READY_HOLD_MS);
+      beginHold();
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
@@ -279,11 +300,7 @@ export default function Timer() {
       }
 
       event.preventDefault();
-      const wasReady = readyRef.current;
-      cancelHold();
-      if (wasReady) {
-        start();
-      }
+      endHold();
     };
 
     const onBlur = () => {
@@ -302,7 +319,7 @@ export default function Timer() {
         holdTimerRef.current = null;
       }
     };
-  }, [cancelHold, start, stop]);
+  }, [beginHold, cancelHold, endHold]);
 
   useEffect(() => {
     return () => {
@@ -314,6 +331,70 @@ export default function Timer() {
       }
     };
   }, []);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!event.isPrimary) {
+      return;
+    }
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, select, input, textarea, a")) {
+      return;
+    }
+
+    if (runningRef.current) {
+      event.preventDefault();
+      stop();
+      return;
+    }
+
+    if (activePointerRef.current !== null) {
+      return;
+    }
+
+    activePointerRef.current = event.pointerId;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is optional.
+    }
+    beginHold();
+  };
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLElement>) => {
+    if (activePointerRef.current !== event.pointerId) {
+      return;
+    }
+    activePointerRef.current = null;
+
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore if capture was already released.
+    }
+
+    if (runningRef.current) {
+      return;
+    }
+
+    if (readyRef.current || holdTimerRef.current !== null) {
+      event.preventDefault();
+      endHold();
+    }
+  };
+
+  const onPointerCancel = (event: ReactPointerEvent<HTMLElement>) => {
+    if (activePointerRef.current !== event.pointerId) {
+      return;
+    }
+    activePointerRef.current = null;
+    cancelHold();
+  };
 
   const setPenalty = (id: string, penalty: Penalty) => {
     const target = solves.find((solve) => solve.id === id);
@@ -378,12 +459,12 @@ export default function Timer() {
         : "0.000";
 
   const hint = running
-    ? "Press Space to stop"
+    ? "Press Space or tap to stop"
     : ready
-      ? "Release Space to start"
+      ? "Release to start"
       : holding
         ? "Keep holding..."
-        : "Hold Space until green, then release";
+        : "Hold Space or tap and hold, then release";
 
   const copyScramble = async () => {
     if (!scramble || !(await copyToClipboard(scramble))) {
@@ -454,34 +535,38 @@ export default function Timer() {
   };
 
   return (
-    <section className="timer">
-      <div className="events" role="group" aria-label="WCA event">
-        {CUBE_EVENTS.map((eventInfo) => (
-          <button
-            key={eventInfo.id}
-            type="button"
-            aria-pressed={eventInfo.id === event}
-            disabled={running}
-            onClick={() => selectEvent(eventInfo.id)}
-          >
-            {eventInfo.label}
-          </button>
-        ))}
+    <section
+      className="timer"
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+    >
+      <div className="eventPicker">
+        <label className="label" htmlFor="cube-event">
+          Event
+        </label>
+        <select
+          id="cube-event"
+          className="eventSelect"
+          value={event}
+          disabled={running}
+          onChange={(changeEvent) => {
+            const nextEvent = changeEvent.target.value;
+            if (isCubeEvent(nextEvent)) {
+              selectEvent(nextEvent);
+            }
+            changeEvent.target.blur();
+          }}
+        >
+          {CUBE_EVENTS.map((eventInfo) => (
+            <option key={eventInfo.id} value={eventInfo.id}>
+              {eventInfo.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="scramble">
-        <div className="scrambleHeader">
-          <span className="label">Scramble &middot; {activeEvent.label}</span>
-          <button
-            type="button"
-            className="miniButton"
-            onClick={copyScramble}
-            disabled={!scramble}
-            aria-label="Copy scramble"
-          >
-            {feedback === "scramble" ? "Copied!" : "Copy scramble"}
-          </button>
-        </div>
         <p aria-live="polite">{scramble || "Generating..."}</p>
       </div>
 
@@ -493,6 +578,15 @@ export default function Timer() {
       </div>
       <p className="hint">{hint}</p>
       <div className="shareRow">
+        <button
+          type="button"
+          className="miniButton"
+          onClick={copyScramble}
+          disabled={!scramble}
+          aria-label="Copy scramble"
+        >
+          {feedback === "scramble" ? "Copied!" : "Copy scramble"}
+        </button>
         <button
           type="button"
           className="miniButton"
