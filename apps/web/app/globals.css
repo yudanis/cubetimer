@@ -150,6 +150,7 @@ body {
   font-size: 18px;
   line-height: 1.5;
   color: #c9d6ea;
+  white-space: pre-line;
 }
 
 .clock {

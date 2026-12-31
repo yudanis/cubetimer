@@ -4,7 +4,8 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 
 ## Features
 
-- 2x2, 3x3, 4x4, 5x5, 6x6, and 7x7 event selector
+- WCA event selector: 2x2, 3x3, 3x3 OH, 3x3 BLD, 3x3 MBLD, 4x4, 4x4 BLD, 5x5, 5x5 BLD, 6x6, 7x7, Clock, Megaminx, Pyraminx, Skewb, Square-1, and FTO
+- 3x3 MBLD generates two numbered 3x3 scrambles per attempt
 - WCA-style scrambles using the same move notation sets as TNoodle-WCA-1.2.3
 - Hold-to-ready timer: hold Space for 300ms until green, then release to start; press Space to stop
 - Session statistics per event: best time, Ao5, Ao12, and solve count
@@ -103,18 +104,25 @@ Never commit `.env` files or real secrets.
 
 ## Scramble Generation
 
-CubePace generates WCA-style random-move scrambles with the following move sets, matching TNoodle-WCA-1.2.3 notation:
+CubePace generates WCA-style random-move scrambles for the supported events:
 
 | Event | Scramble Length | Allowed Moves |
 | --- | ---: | --- |
 | 2x2 | 11 | Outer `R/U/F` |
-| 3x3 | 20 | Outer `R/U/F/L/D/B` |
-| 4x4 | 40 | Outer all faces; 2-layer wide `Rw/Uw/Fw` |
-| 5x5 | 60 | Outer all faces; 2-layer wide all faces |
+| 3x3, 3x3 OH, 3x3 BLD | 20 | Outer `R/U/F/L/D/B` |
+| 3x3 MBLD | 2 × 20 | Two numbered 3x3 scrambles |
+| 4x4, 4x4 BLD | 40 | Outer all faces; 2-layer wide `Rw/Uw/Fw` |
+| 5x5, 5x5 BLD | 60 | Outer all faces; 2-layer wide all faces |
 | 6x6 | 80 | Outer all faces; 2-layer wide all faces; 3-layer wide `3Rw/3Uw/3Fw` |
 | 7x7 | 100 | Outer all faces; 2-layer wide all faces; 3-layer wide all faces |
+| Clock | 14 turns | `U/R/D/L/ALL/UR/DR/DL/UL`, `x y2` flip |
+| Megaminx | 7 × 11 | `R++/R--`, `D++/D--`, line-ending `U/U'` |
+| Pyraminx | 8 + tips | `U/L/R/B` with tips `u/l/r/b` |
+| Skewb | 11 | `U/L/R/B` |
+| Square-1 | 12 | `(top, bottom) /` turns |
+| FTO | 28 | `U/D/F/B/L/R/BL/BR` |
 
-This aligns notation and allowed moves with official TNoodle output, but CubePace uses random-move generation rather than TNoodle's random-state algorithms for 2x2–4x4. For 4x4–7x7, generated scrambles are rejected and retried when any face's center would be at least two-thirds solved.
+This follows TNoodle-style notation and move sets, with random-move generation rather than TNoodle's random-state algorithms. For 4x4–7x7, generated scrambles are rejected and retried when any face's center would be at least two-thirds solved. Variant events reuse the same scramble rules as their base puzzle.
 
 ## API
 
