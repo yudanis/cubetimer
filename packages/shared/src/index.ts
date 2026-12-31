@@ -1,6 +1,23 @@
 export type Penalty = "none" | "+2" | "dnf";
 
-export type CubeEvent = "222" | "333" | "444" | "555" | "666" | "777";
+export type CubeEvent =
+  | "222"
+  | "333"
+  | "333oh"
+  | "333bld"
+  | "333mbld"
+  | "444"
+  | "444bld"
+  | "555"
+  | "555bld"
+  | "666"
+  | "777"
+  | "clock"
+  | "megaminx"
+  | "pyraminx"
+  | "skewb"
+  | "sq1"
+  | "fto";
 
 const FACES = ["U", "D", "L", "R", "F", "B"] as const;
 type Face = (typeof FACES)[number];
@@ -42,6 +59,24 @@ export const CUBE_EVENTS: readonly CubeEventInfo[] = [
     moveGroups: [{ wideLayers: 1, faces: FACES }],
   },
   {
+    id: "333oh",
+    label: "3x3 OH",
+    scrambleLength: 20,
+    moveGroups: [{ wideLayers: 1, faces: FACES }],
+  },
+  {
+    id: "333bld",
+    label: "3x3 BLD",
+    scrambleLength: 20,
+    moveGroups: [{ wideLayers: 1, faces: FACES }],
+  },
+  {
+    id: "333mbld",
+    label: "3x3 MBLD",
+    scrambleLength: 40,
+    moveGroups: [],
+  },
+  {
     id: "444",
     label: "4x4",
     scrambleLength: 40,
@@ -51,8 +86,26 @@ export const CUBE_EVENTS: readonly CubeEventInfo[] = [
     ],
   },
   {
+    id: "444bld",
+    label: "4x4 BLD",
+    scrambleLength: 40,
+    moveGroups: [
+      { wideLayers: 1, faces: FACES },
+      { wideLayers: 2, faces: ["R", "U", "F"] },
+    ],
+  },
+  {
     id: "555",
     label: "5x5",
+    scrambleLength: 60,
+    moveGroups: [
+      { wideLayers: 1, faces: FACES },
+      { wideLayers: 2, faces: FACES },
+    ],
+  },
+  {
+    id: "555bld",
+    label: "5x5 BLD",
     scrambleLength: 60,
     moveGroups: [
       { wideLayers: 1, faces: FACES },
@@ -79,16 +132,47 @@ export const CUBE_EVENTS: readonly CubeEventInfo[] = [
       { wideLayers: 3, faces: FACES },
     ],
   },
+  {
+    id: "clock",
+    label: "Clock",
+    scrambleLength: 14,
+    moveGroups: [],
+  },
+  {
+    id: "megaminx",
+    label: "Megaminx",
+    scrambleLength: 77,
+    moveGroups: [],
+  },
+  {
+    id: "pyraminx",
+    label: "Pyraminx",
+    scrambleLength: 11,
+    moveGroups: [],
+  },
+  {
+    id: "skewb",
+    label: "Skewb",
+    scrambleLength: 11,
+    moveGroups: [],
+  },
+  {
+    id: "sq1",
+    label: "Square-1",
+    scrambleLength: 12,
+    moveGroups: [],
+  },
+  {
+    id: "fto",
+    label: "FTO",
+    scrambleLength: 28,
+    moveGroups: [],
+  },
 ];
 
-const CUBE_EVENT_BY_ID: Record<CubeEvent, CubeEventInfo> = {
-  "222": CUBE_EVENTS[0]!,
-  "333": CUBE_EVENTS[1]!,
-  "444": CUBE_EVENTS[2]!,
-  "555": CUBE_EVENTS[3]!,
-  "666": CUBE_EVENTS[4]!,
-  "777": CUBE_EVENTS[5]!,
-};
+const CUBE_EVENT_BY_ID = Object.fromEntries(
+  CUBE_EVENTS.map((event) => [event.id, event]),
+) as Record<CubeEvent, CubeEventInfo>;
 
 export function isCubeEvent(value: unknown): value is CubeEvent {
   return (
@@ -437,9 +521,139 @@ function buildScrambleSequence(info: CubeEventInfo): ScrambleMove[] {
   return moves;
 }
 
-export function generateScramble(
-  event: CubeEvent = DEFAULT_CUBE_EVENT,
-): string {
+const QUARTER_TURN_MODIFIERS = ["", "'"] as const;
+const CLOCK_MOVE_LABELS = [
+  "U",
+  "R",
+  "D",
+  "L",
+  "ALL",
+  "UR",
+  "DR",
+  "DL",
+  "UL",
+] as const;
+const CLOCK_FINAL_MOVE_LABELS = ["U", "R", "D", "L", "ALL"] as const;
+const CLOCK_AMOUNTS = ["1", "2", "3", "4", "5", "6"] as const;
+const PYRAMINX_FACES = ["U", "L", "R", "B"] as const;
+const PYRAMINX_TIPS = ["u", "l", "r", "b"] as const;
+const SKEWB_FACES = ["U", "L", "R", "B"] as const;
+const FTO_FACES = ["U", "D", "F", "B", "L", "R", "BL", "BR"] as const;
+const MBLD_CUBE_COUNT = 2;
+
+function randomItem<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)] as T;
+}
+
+function randomInt(max: number): number {
+  return Math.floor(Math.random() * max);
+}
+
+function generateClockScramble(): string {
+  const turn = (label: string): string =>
+    `${label}${randomItem(CLOCK_AMOUNTS)}${Math.random() < 0.5 ? "+" : "-"}`;
+
+  const first = CLOCK_MOVE_LABELS.map(turn).join(" ");
+  const second = CLOCK_FINAL_MOVE_LABELS.map(turn).join(" ");
+  return `${first} y2 ${second}`;
+}
+
+function generateMegaminxScramble(): string {
+  const lines: string[] = [];
+
+  for (let line = 0; line < 7; line += 1) {
+    const moves: string[] = [];
+    for (let pair = 0; pair < 5; pair += 1) {
+      moves.push(`R${randomItem(["++", "--"] as const)}`);
+      moves.push(`D${randomItem(["++", "--"] as const)}`);
+    }
+    moves.push(`U${randomItem(QUARTER_TURN_MODIFIERS)}`);
+    lines.push(moves.join(" "));
+  }
+
+  return lines.join("\n");
+}
+
+function generatePyraminxScramble(): string {
+  const moves: string[] = [];
+  let previousFace: string | null = null;
+
+  for (let index = 0; index < 8; index += 1) {
+    let face = randomItem(PYRAMINX_FACES);
+    while (face === previousFace) {
+      face = randomItem(PYRAMINX_FACES);
+    }
+    previousFace = face;
+    moves.push(`${face}${randomItem(QUARTER_TURN_MODIFIERS)}`);
+  }
+
+  const tips = PYRAMINX_TIPS.filter(() => Math.random() < 0.5);
+  if (tips.length === 0) {
+    tips.push(randomItem(PYRAMINX_TIPS));
+  }
+  for (const tip of tips) {
+    moves.push(`${tip}${randomItem(QUARTER_TURN_MODIFIERS)}`);
+  }
+
+  return moves.join(" ");
+}
+
+function generateSkewbScramble(): string {
+  const moves: string[] = [];
+  let previousFace: string | null = null;
+
+  for (let index = 0; index < 11; index += 1) {
+    let face = randomItem(SKEWB_FACES);
+    while (face === previousFace) {
+      face = randomItem(SKEWB_FACES);
+    }
+    previousFace = face;
+    moves.push(`${face}${randomItem(QUARTER_TURN_MODIFIERS)}`);
+  }
+
+  return moves.join(" ");
+}
+
+function generateSquare1Scramble(): string {
+  const turns: string[] = [];
+
+  for (let index = 0; index < 12; index += 1) {
+    let top = 0;
+    let bottom = 0;
+    do {
+      top = randomInt(11) - 5;
+      bottom = randomInt(11) - 5;
+    } while (top === 0 && bottom === 0);
+    turns.push(`(${top}, ${bottom}) /`);
+  }
+
+  return turns.join(" ");
+}
+
+function generateFtoScramble(): string {
+  const moves: string[] = [];
+  let previousFace: string | null = null;
+
+  for (let index = 0; index < 28; index += 1) {
+    let face = randomItem(FTO_FACES);
+    while (face === previousFace) {
+      face = randomItem(FTO_FACES);
+    }
+    previousFace = face;
+    moves.push(`${face}${randomItem(QUARTER_TURN_MODIFIERS)}`);
+  }
+
+  return moves.join(" ");
+}
+
+function generateMbldScramble(): string {
+  return Array.from(
+    { length: MBLD_CUBE_COUNT },
+    (_, index) => `${index + 1}) ${generateNxnScramble("333")}`,
+  ).join("\n");
+}
+
+function generateNxnScramble(event: CubeEvent): string {
   const info = cubeEventInfo(event);
   const size = Number(event[0]);
   const maxAttempts = 32;
@@ -455,4 +669,27 @@ export function generateScramble(
   return moves
     .map((move) => formatMove(move.face, move.wideLayers, move.modifier))
     .join(" ");
+}
+
+export function generateScramble(
+  event: CubeEvent = DEFAULT_CUBE_EVENT,
+): string {
+  switch (event) {
+    case "clock":
+      return generateClockScramble();
+    case "megaminx":
+      return generateMegaminxScramble();
+    case "pyraminx":
+      return generatePyraminxScramble();
+    case "skewb":
+      return generateSkewbScramble();
+    case "sq1":
+      return generateSquare1Scramble();
+    case "fto":
+      return generateFtoScramble();
+    case "333mbld":
+      return generateMbldScramble();
+    default:
+      return generateNxnScramble(event);
+  }
 }
