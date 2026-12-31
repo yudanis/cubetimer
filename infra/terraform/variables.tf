@@ -5,7 +5,13 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "GCP region for Cloud Run and Artifact Registry."
+  description = "GCP region for Cloud Run services and jobs."
+  type        = string
+  default     = "asia-southeast1"
+}
+
+variable "artifact_region" {
+  description = "GCP region for the existing Artifact Registry Docker repository."
   type        = string
   default     = "asia-southeast2"
 }

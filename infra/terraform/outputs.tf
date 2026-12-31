@@ -15,7 +15,7 @@ output "migration_job_name" {
 
 output "artifact_repository" {
   description = "Artifact Registry Docker repository path."
-  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.images.repository_id}"
+  value       = "${var.artifact_region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.images.repository_id}"
 }
 
 output "github_deployer_service_account" {

@@ -17,7 +17,8 @@ concurrency:
 
 env:
   PROJECT_ID: cubepace
-  REGION: asia-southeast2
+  REGION: asia-southeast1
+  ARTIFACT_REGION: asia-southeast2
   ARTIFACT_REPO: cubepace
   IMAGE_TAG: ${{ github.sha }}
 
@@ -66,12 +67,12 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
 
       - name: Configure Docker for Artifact Registry
-        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+        run: gcloud auth configure-docker "${ARTIFACT_REGION}-docker.pkg.dev" --quiet
 
       - name: Build and push images
         run: |
           set -euo pipefail
-          IMAGE_BASE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}"
+          IMAGE_BASE="${ARTIFACT_REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}"
 
           docker build -f apps/web/Dockerfile -t "${IMAGE_BASE}/web:${IMAGE_TAG}" .
           docker push "${IMAGE_BASE}/web:${IMAGE_TAG}"
@@ -90,6 +91,8 @@ jobs:
       - name: Terraform apply
         run: |
           terraform apply -auto-approve \
+            -var="region=${REGION}" \
+            -var="artifact_region=${ARTIFACT_REGION}" \
             -var="web_image_tag=${IMAGE_TAG}" \
             -var="api_image_tag=${IMAGE_TAG}"
         working-directory: infra/terraform

@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: "Contact CubePace support, send feedback, and read frequently asked questions.",
 };
 
-const EMAIL = "dailymotive18@gmail.com";
+const EMAIL = "admin@cubepace.com";
 
 export default function SupportPage() {
   return (

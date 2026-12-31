@@ -156,8 +156,8 @@ Run scripts from the repository root:
 
 Infrastructure lives in `infra/terraform/`. The stack uses:
 
-- Cloud Run for the web app and API
-- Artifact Registry for Docker images
+- Cloud Run for the web app and API in `asia-southeast1` (Singapore)
+- Artifact Registry for Docker images in `asia-southeast2` (Jakarta)
 - Secret Manager for the external Postgres `DATABASE_URL`
 - GitHub Actions + Workload Identity Federation for deployment on pushes to `main`
 - GCS for Terraform remote state

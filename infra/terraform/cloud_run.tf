@@ -1,5 +1,5 @@
 locals {
-  image_base = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.images.repository_id}"
+  image_base = "${var.artifact_region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.images.repository_id}"
   web_image  = "${local.image_base}/web:${var.web_image_tag}"
   api_image  = "${local.image_base}/api:${var.api_image_tag}"
 }
