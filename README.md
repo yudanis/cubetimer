@@ -14,6 +14,7 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 - Copy current scramble or any history solve scramble to the clipboard
 - Share a result page with time, scramble, and PB status through the Web Share API, with clipboard fallback
 - Feedback & support page at `/support` with email contact and FAQ
+- Google sign-in via Supabase Auth with account menu (solves remain local for now)
 - Installable PWA with offline support after the first online visit (cached app shell, scripts, and styles)
 - Per-event history with `+2`, DNF, copy scramble, and delete controls
 - Per-event session reset
@@ -226,6 +227,29 @@ Merge a change to `main`; `.github/workflows/deploy.yml` then:
 3. Executes the Prisma migration job
 
 The API is private by default (`api_public = false`). To expose it publicly, set `api_public = true` in `variables.tf`.
+
+## Google Login (Supabase Auth)
+
+The account button appears when these public values are present at build time:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-key>
+```
+
+1. In Google Cloud Console → **APIs & Services → Credentials**, create a **Web application** OAuth client.
+2. Set Authorized JavaScript origins:
+   - `http://localhost:3000`
+   - `https://cubepace.com`
+   - `https://www.cubepace.com`
+   - `https://cubepace-web-rg3ra4fera-as.a.run.app`
+3. Set Authorized redirect URI to your Supabase callback:
+   - `https://<project-ref>.supabase.co/auth/v1/callback`
+4. In Supabase Dashboard → **Authentication → Providers → Google**, enable Google and paste the client ID and secret.
+5. In Supabase **Authentication → URL Configuration**, set Site URL to `https://cubepace.com` and add the app URLs above to Redirect URLs.
+6. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `apps/web/.env.local` for local development and as GitHub repository **Variables** for deployment, then redeploy.
+
+If the values are not configured, the sign-in button is hidden and the app remains a local guest timer.
 
 ## HealOps / Sentry Monitoring
 
