@@ -1,3 +1,4 @@
+import AuthMenu from "../components/AuthMenu";
 import Timer from "../components/Timer";
 
 export default function HomePage() {
@@ -19,6 +20,7 @@ export default function HomePage() {
             <p>2x2&ndash;7x7 speedcubing timer</p>
           </div>
         </div>
+        <AuthMenu />
       </header>
 
       <Timer />

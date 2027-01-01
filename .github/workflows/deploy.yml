@@ -70,11 +70,18 @@ jobs:
         run: gcloud auth configure-docker "${ARTIFACT_REGION}-docker.pkg.dev" --quiet
 
       - name: Build and push images
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           IMAGE_BASE="${ARTIFACT_REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}"
 
-          docker build -f apps/web/Dockerfile -t "${IMAGE_BASE}/web:${IMAGE_TAG}" .
+          docker build \
+            -f apps/web/Dockerfile \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL}" \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${NEXT_PUBLIC_SUPABASE_ANON_KEY}" \
+            -t "${IMAGE_BASE}/web:${IMAGE_TAG}" .
           docker push "${IMAGE_BASE}/web:${IMAGE_TAG}"
 
           docker build -f apps/api/Dockerfile -t "${IMAGE_BASE}/api:${IMAGE_TAG}" .

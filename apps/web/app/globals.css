@@ -35,7 +35,128 @@ body {
 .topbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 24px;
+}
+
+.authArea {
+  position: relative;
+  margin-left: auto;
+}
+
+.googleButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+}
+
+.googleButton:hover:not(:disabled) {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.googleIcon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.authError {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: 240px;
+  margin: 0;
+  padding: 6px 8px;
+  color: var(--danger);
+  font-size: 11px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.accountMenu {
+  position: relative;
+}
+
+.accountMenu summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  list-style: none;
+  cursor: pointer;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.accountMenu summary::-webkit-details-marker {
+  display: none;
+}
+
+.avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.avatarFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(79, 209, 197, 0.16);
+}
+
+.accountName {
+  max-width: 130px;
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.accountDropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  min-width: 210px;
+  padding: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+
+.accountEmail {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.accountSignOut {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13px;
 }
 
 .brand {
@@ -751,11 +872,22 @@ button.ghost {
   }
 
   .topbar {
+    flex-wrap: wrap;
     margin-bottom: 16px;
   }
 
   .brand {
     gap: 11px;
+  }
+
+  .googleButton {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+
+  .accountName {
+    max-width: 76px;
+    font-size: 12px;
   }
 
   .brandLogo {
