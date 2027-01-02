@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+import { AuthProvider } from "../components/AuthProvider";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 
 import "./globals.css";
@@ -29,8 +30,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <ServiceWorkerRegister />
-        {children}
+        <AuthProvider>
+          <ServiceWorkerRegister />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

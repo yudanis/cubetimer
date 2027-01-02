@@ -13,7 +13,7 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 - Progress graph per event with solve times, rolling Ao5, and PB progression
 - Copy current scramble or any history solve scramble to the clipboard
 - Share a result page with time, scramble, and PB status through the Web Share API, with clipboard fallback
-- Feedback & support page at `/support` with email contact and FAQ
+- Feedback & support page at `/support` with signed-in in-app feedback form, email contact, and FAQ
 - Google sign-in via Supabase Auth with account menu
 - Per-user cloud solve sync when signed in, plus opt-in public timers with per-user stats and history
 - Installable PWA with offline support after the first online visit (cached app shell, scripts, and styles)
@@ -262,10 +262,11 @@ Apply the database migration once in Supabase:
 psql "$DATABASE_URL" \
   -f supabase/migrations/20261231_social_timers.sql \
   -f supabase/migrations/20261231_rate_limits.sql \
-  -f supabase/migrations/20261231_authenticated_grants.sql
+  -f supabase/migrations/20261231_authenticated_grants.sql \
+  -f supabase/migrations/20261231_feedback.sql
 ```
 
-Or paste all three migration files into the Supabase SQL Editor in order.
+Or paste all four migration files into the Supabase SQL Editor in order.
 
 When a user signs in with Google:
 
@@ -276,6 +277,10 @@ When a user signs in with Google:
 - Signed-in users can view public profiles, their best/Ao5/Ao12, and solve history
 
 Row Level Security ensures users can only modify their own solves and profiles, and all social tables are authenticated-only (no anonymous access). Public profiles are private by default and only shown after opt-in. Cloud solve inserts are rate-limited to 120 per user per minute, while older backlog uploads are exempt. Viewer login is required for the community list; email addresses are not stored in public profiles.
+
+### Feedback form
+
+The `/support` page includes a signed-in feedback form stored in Supabase `feedback` table. It requires Google login to prevent anonymous spam, allows 5 submissions per user per 10 minutes, and supports general feedback, bug reports, and feature requests. Email `support@cubepace.com` remains available as a fallback.
 
 ## HealOps / Sentry Monitoring
 

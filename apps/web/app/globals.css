@@ -1028,12 +1028,153 @@ button.ghost {
   padding: 28px 20px 48px;
 }
 
+.supportHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  max-width: 760px;
+  margin-bottom: 28px;
+}
+
+.supportHeader .shareBrand {
+  margin-bottom: 0;
+}
+
 .supportBrandLink {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   color: var(--text);
   text-decoration: none;
+}
+
+.feedbackForm {
+  max-width: 600px;
+  margin: 0 auto 28px;
+  padding: 20px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.feedbackField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.feedbackField .label {
+  margin-bottom: 0;
+}
+
+.feedbackSelect {
+  width: 100%;
+}
+
+.feedbackTextarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 10px 12px;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.feedbackTextarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.feedbackCount {
+  align-self: flex-end;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.feedbackFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.feedbackSubmit {
+  padding: 10px 16px;
+  color: #062521;
+  font-weight: 700;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.feedbackSubmit:hover:not(:disabled) {
+  background: #68e3d8;
+  border-color: #68e3d8;
+}
+
+.feedbackEmailLink {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.feedbackNotice {
+  max-width: 600px;
+  margin: 0 auto 24px;
+  padding: 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.feedbackNotice p {
+  margin: 0;
+}
+
+.feedbackNotice p + p {
+  margin-top: 6px;
+}
+
+.feedbackNotice a {
+  color: var(--accent);
+}
+
+.feedbackHint {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.feedbackStatus {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+.feedbackStatus.success {
+  color: var(--ready);
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.feedbackStatus.error {
+  color: var(--danger);
+  background: rgba(255, 107, 107, 0.08);
+  border: 1px solid rgba(255, 107, 107, 0.3);
 }
 
 .supportCard {
@@ -1069,6 +1210,23 @@ button.ghost {
   justify-content: center;
   gap: 12px;
   margin-bottom: 30px;
+}
+
+.supportEmailLine {
+  margin: -8px auto 24px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.supportEmailLine a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.supportEmailLine a:hover {
+  text-decoration: underline;
 }
 
 .supportEmail {
@@ -1276,6 +1434,23 @@ button.ghost {
 
   .supportEmail,
   .supportActions .shareCta {
+    text-align: center;
+  }
+
+  .feedbackForm {
+    padding: 16px;
+  }
+
+  .feedbackFooter {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .feedbackSubmit {
+    width: 100%;
+  }
+
+  .feedbackEmailLink {
     text-align: center;
   }
 
