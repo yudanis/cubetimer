@@ -263,10 +263,12 @@ psql "$DATABASE_URL" \
   -f supabase/migrations/20261231_social_timers.sql \
   -f supabase/migrations/20261231_rate_limits.sql \
   -f supabase/migrations/20261231_authenticated_grants.sql \
-  -f supabase/migrations/20261231_feedback.sql
+  -f supabase/migrations/20261231_feedback.sql \
+  -f supabase/migrations/20261231_feedback_min_length.sql \
+  -f supabase/migrations/20261231_cloud_solve_limits.sql
 ```
 
-Or paste all four migration files into the Supabase SQL Editor in order.
+Or paste all migration files into the Supabase SQL Editor in order.
 
 When a user signs in with Google:
 
@@ -276,7 +278,7 @@ When a user signs in with Google:
 - The account menu toggles **Share my timer publicly** (off by default)
 - Signed-in users can view public profiles, their best/Ao5/Ao12, and solve history
 
-Row Level Security ensures users can only modify their own solves and profiles, and all social tables are authenticated-only (no anonymous access). Public profiles are private by default and only shown after opt-in. Cloud solve inserts are rate-limited to 120 per user per minute, while older backlog uploads are exempt. Viewer login is required for the community list; email addresses are not stored in public profiles.
+Row Level Security ensures users can only modify their own solves and profiles, and all social tables are authenticated-only (no anonymous access). Public profiles are private by default and only shown after opt-in. Cloud solve inserts are rate-limited to 120 per user per minute, while older backlog uploads are exempt. Each user retains the latest 500 cloud solves per event by default; this is enforced in Postgres and can be raised per user through the service-role-managed `user_plans` table. Viewer login is required for the community list; email addresses are not stored in public profiles.
 
 ### Feedback form
 

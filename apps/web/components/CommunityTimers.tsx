@@ -89,31 +89,46 @@ export default function CommunityTimers() {
     }
   }, [profiles, selectedId]);
 
-  const selectProfile = async (profile: ProfileRow) => {
-    if (!supabase) {
+  useEffect(() => {
+    if (!supabase || !selectedId) {
+      setSelectedSolves([]);
+      setLoadingSolves(false);
       return;
     }
 
+    let cancelled = false;
+    setLoadingSolves(true);
+    setError(null);
+    void supabase
+      .from("cloud_solves")
+      .select("id,user_id,event,scramble,time_ms,penalty,created_at")
+      .eq("user_id", selectedId)
+      .eq("event", selectedEvent)
+      .order("created_at", { ascending: false })
+      .limit(500)
+      .then(({ data, error: loadError }) => {
+        if (cancelled) {
+          return;
+        }
+        if (loadError) {
+          setError(loadError.message);
+        } else {
+          setSelectedSolves(
+            ((data ?? []) as CloudSolveRow[]).map(cloudRowToSolve),
+          );
+        }
+        setLoadingSolves(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, selectedId, selectedEvent]);
+
+  const selectProfile = (profile: ProfileRow) => {
     setSelectedId(profile.id);
     setSelectedEvent(DEFAULT_CUBE_EVENT);
     setSelectedSolves([]);
-    setLoadingSolves(true);
-    setError(null);
-    const { data, error: loadError } = await supabase
-      .from("cloud_solves")
-      .select("id,user_id,event,scramble,time_ms,penalty,created_at")
-      .eq("user_id", profile.id)
-      .order("created_at", { ascending: false })
-      .limit(500);
-
-    if (loadError) {
-      setError(loadError.message);
-    } else {
-      setSelectedSolves(
-        ((data ?? []) as CloudSolveRow[]).map(cloudRowToSolve),
-      );
-    }
-    setLoadingSolves(false);
   };
 
   if (!configured || authLoading) {
@@ -181,7 +196,7 @@ export default function CommunityTimers() {
                 type="button"
                 className="profileButton"
                 aria-pressed={profile.id === selectedId}
-                onClick={() => void selectProfile(profile)}
+                onClick={() => selectProfile(profile)}
               >
                 {profile.avatar_url ? (
                   <img
