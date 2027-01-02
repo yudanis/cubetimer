@@ -13,6 +13,7 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 - Progress graph per event with solve times, rolling Ao5, and PB progression
 - Copy current scramble or any history solve scramble to the clipboard
 - Share a result page with time, scramble, and PB status through the Web Share API, with clipboard fallback
+- Practice page at `/practice` with Cross, F2L, OLL, and PLL modes and per-case stats/history
 - Feedback & support page at `/support` with signed-in in-app feedback form, email contact, and FAQ
 - Google sign-in via Supabase Auth with account menu
 - Per-user cloud solve sync when signed in, plus opt-in public timers with per-user stats and history
@@ -127,6 +128,19 @@ CubePace generates WCA-style random-move scrambles for the supported events:
 | FTO | 28 | `U/D/F/B/L/R/BL/BR` |
 
 This follows TNoodle-style notation and move sets, with random-move generation rather than TNoodle's random-state algorithms. For 4x4–7x7, generated scrambles are rejected and retried when any face's center would be at least two-thirds solved. Variant events reuse the same scramble rules as their base puzzle.
+
+## Practice Modes
+
+Open `/practice` from the topbar **Practice** link. Practice solves are stored separately per practice case (preserving the main WCA timer stats).
+
+| Mode | What it provides |
+| --- | --- |
+| Cross | Fresh 3x3 scramble; time solving the cross |
+| F2L | Basic right/left insert, front-right pair, and corner-in-slot cases |
+| OLL | Sune, Anti-Sune, T shape, and Double Sune cases |
+| PLL | T-perm, Y-perm, Ua-perm, and Ub-perm cases |
+
+For F2L/OLL/PLL cases, the practice scramble is generated from the inverse of the case's solution algorithm, so applying the algorithm solves the cube. Each case has its own event ID, PB/Ao5/Ao12, history, and progress chart. Practice solves also sync for signed-in users; community public timers remain focused on WCA events.
 
 ## API
 

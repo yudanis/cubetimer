@@ -14,6 +14,7 @@ import {
   isCubeEvent,
   normalizeCubeEvent,
   type CubeEvent,
+  type CubeEventInfo,
   type Penalty,
   type Solve,
 } from "@cubetimer/shared";
@@ -37,7 +38,7 @@ import {
 import { useAuth } from "./AuthProvider";
 import ProgressChart from "./ProgressChart";
 
-const EVENT_STORAGE_KEY = "cubetimer.event.v1";
+const DEFAULT_EVENT_STORAGE_KEY = "cubetimer.event.v1";
 const READY_HOLD_MS = 300;
 
 function makeId(): string {
@@ -61,10 +62,20 @@ type Feedback =
   | `solve:${string}`
   | null;
 
-export default function Timer() {
+interface TimerProps {
+  events?: readonly CubeEventInfo[];
+  defaultEvent?: CubeEvent;
+  eventStorageKey?: string;
+}
+
+export default function Timer({
+  events = CUBE_EVENTS,
+  defaultEvent = DEFAULT_CUBE_EVENT,
+  eventStorageKey = DEFAULT_EVENT_STORAGE_KEY,
+}: TimerProps = {}) {
   const { supabase, user } = useAuth();
   const userId = user?.id ?? null;
-  const [event, setEvent] = useState<CubeEvent>(DEFAULT_CUBE_EVENT);
+  const [event, setEvent] = useState<CubeEvent>(defaultEvent);
   const [ready, setReady] = useState(false);
   const [holding, setHolding] = useState(false);
   const [scramble, setScramble] = useState("");
@@ -79,7 +90,7 @@ export default function Timer() {
   const activePointerRef = useRef<number | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
   const scrambleRef = useRef("");
-  const eventRef = useRef<CubeEvent>(DEFAULT_CUBE_EVENT);
+  const eventRef = useRef<CubeEvent>(defaultEvent);
   const readyRef = useRef(false);
   const runningRef = useRef(false);
 
@@ -107,10 +118,13 @@ export default function Timer() {
   }, [running]);
 
   useEffect(() => {
-    let initialEvent = DEFAULT_CUBE_EVENT;
+    let initialEvent = defaultEvent;
     try {
-      const savedEvent = window.localStorage.getItem(EVENT_STORAGE_KEY);
-      if (isCubeEvent(savedEvent)) {
+      const savedEvent = window.localStorage.getItem(eventStorageKey);
+      if (
+        isCubeEvent(savedEvent) &&
+        events.some((eventInfo) => eventInfo.id === savedEvent)
+      ) {
         initialEvent = savedEvent;
       }
     } catch {
@@ -122,7 +136,7 @@ export default function Timer() {
     const initialScramble = generateScramble(initialEvent);
     scrambleRef.current = initialScramble;
     setScramble(initialScramble);
-  }, []);
+  }, [defaultEvent, eventStorageKey, events]);
 
   useEffect(() => {
     let cancelled = false;
@@ -286,11 +300,11 @@ export default function Timer() {
     setScramble(nextScramble);
 
     try {
-      window.localStorage.setItem(EVENT_STORAGE_KEY, nextEvent);
+      window.localStorage.setItem(eventStorageKey, nextEvent);
     } catch {
       // Ignore unavailable storage.
     }
-  }, [cancelHold]);
+  }, [cancelHold, eventStorageKey]);
 
   useEffect(() => {
     const isEditable = (target: EventTarget | null): boolean => {
@@ -604,7 +618,7 @@ export default function Timer() {
             changeEvent.target.blur();
           }}
         >
-          {CUBE_EVENTS.map((eventInfo) => (
+          {events.map((eventInfo) => (
             <option key={eventInfo.id} value={eventInfo.id}>
               {eventInfo.label}
             </option>

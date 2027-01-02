@@ -22,6 +22,9 @@ export default function HomePage() {
           </div>
         </div>
         <div className="topbarActions">
+          <a className="navLink" href="/practice">
+            Practice
+          </a>
           <a className="navLink" href="#community">
             Community
           </a>
