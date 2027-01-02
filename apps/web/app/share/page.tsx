@@ -7,8 +7,12 @@ import {
 import ShareResult from "../../components/ShareResult";
 
 export const metadata: Metadata = {
-  title: "CubePace Solve Result",
+  title: "Solve Result",
   description: "A CubePace solve result with time, scramble, and PB status.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 type ShareSearchParams = {

@@ -4,8 +4,12 @@ import AuthMenu from "../../components/AuthMenu";
 import FeedbackForm from "../../components/FeedbackForm";
 
 export const metadata: Metadata = {
-  title: "Feedback & Support | CubePace",
-  description: "Send feedback to CubePace, contact support, and read frequently asked questions.",
+  title: "Feedback & Support",
+  description:
+    "Send feedback to CubePace, contact support, and read frequently asked questions.",
+  alternates: {
+    canonical: "/support",
+  },
 };
 
 const EMAIL = "support@cubepace.com";
