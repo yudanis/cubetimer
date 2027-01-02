@@ -14,7 +14,8 @@ A local-first Rubik's Cube speedcubing timer for 2x2 through 7x7, built as a mon
 - Copy current scramble or any history solve scramble to the clipboard
 - Share a result page with time, scramble, and PB status through the Web Share API, with clipboard fallback
 - Feedback & support page at `/support` with email contact and FAQ
-- Google sign-in via Supabase Auth with account menu (solves remain local for now)
+- Google sign-in via Supabase Auth with account menu
+- Per-user cloud solve sync when signed in, plus opt-in public timers with per-user stats and history
 - Installable PWA with offline support after the first online visit (cached app shell, scripts, and styles)
 - Per-event history with `+2`, DNF, copy scramble, and delete controls
 - Per-event session reset
@@ -250,6 +251,31 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-key>
 6. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `apps/web/.env.local` for local development and as GitHub repository **Variables** for deployment, then redeploy.
 
 If the values are not configured, the sign-in button is hidden and the app remains a local guest timer.
+
+## Cloud Sync & Public Timers
+
+See [`docs/social-timers.md`](docs/social-timers.md) for the full architecture, RLS policies, sync semantics, rate limits, and future race design.
+
+Apply the database migration once in Supabase:
+
+```bash
+psql "$DATABASE_URL" \
+  -f supabase/migrations/20261231_social_timers.sql \
+  -f supabase/migrations/20261231_rate_limits.sql \
+  -f supabase/migrations/20261231_authenticated_grants.sql
+```
+
+Or paste all three migration files into the Supabase SQL Editor in order.
+
+When a user signs in with Google:
+
+- Local solves are uploaded and merged into the user's `cloud_solves` rows
+- New solves, penalties, deletes, and session resets sync to Supabase
+- A private `profiles` row is created with display name and avatar only
+- The account menu toggles **Share my timer publicly** (off by default)
+- Signed-in users can view public profiles, their best/Ao5/Ao12, and solve history
+
+Row Level Security ensures users can only modify their own solves and profiles, and all social tables are authenticated-only (no anonymous access). Public profiles are private by default and only shown after opt-in. Cloud solve inserts are rate-limited to 120 per user per minute, while older backlog uploads are exempt. Viewer login is required for the community list; email addresses are not stored in public profiles.
 
 ## HealOps / Sentry Monitoring
 

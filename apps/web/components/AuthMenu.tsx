@@ -1,23 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  createClient,
-  type SupabaseClient,
-  type User,
-} from "@supabase/supabase-js";
+import { useState } from "react";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-const IS_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+import { useAuth } from "./AuthProvider";
 
 function GoogleIcon() {
   return (
-    <svg
-      className="googleIcon"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
+    <svg className="googleIcon" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M21.35 12.2c0-.64-.06-1.25-.17-1.84H12v3.48h5.25a4.5 4.5 0 0 1-1.95 2.95v2.45h3.16c1.85-1.7 2.89-4.21 2.89-7.04Z"
@@ -39,85 +28,27 @@ function GoogleIcon() {
 }
 
 export default function AuthMenu() {
-  const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(IS_CONFIGURED);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    configured,
+    user,
+    profile,
+    profileLoading,
+    loading,
+    error,
+    signInWithGoogle,
+    signOut,
+    updateVisibility,
+  } = useAuth();
+  const [signingIn, setSigningIn] = useState(false);
 
-  useEffect(() => {
-    if (!IS_CONFIGURED) {
-      return;
-    }
-
-    const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-        flowType: "pkce",
-      },
-    });
-    setSupabase(client);
-
-    let active = true;
-    client.auth
-      .getSession()
-      .then(({ data }) => {
-        if (active) {
-          setUser(data.session?.user ?? null);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    const {
-      data: { subscription },
-    } = client.auth.onAuthStateChange((_event, session) => {
-      if (active) {
-        setUser(session?.user ?? null);
-        setLoading(false);
-      }
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  if (!IS_CONFIGURED || loading) {
+  if (!configured || loading) {
     return null;
   }
 
-  const signIn = async () => {
-    if (!supabase) {
-      return;
-    }
-    setError(null);
-    setLoading(true);
-    const { error: signInError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-        queryParams: { prompt: "select_account" },
-      },
-    });
-    if (signInError) {
-      setError(signInError.message);
-      setLoading(false);
-    }
-  };
-
-  const signOut = async () => {
-    if (!supabase) {
-      return;
-    }
-    await supabase.auth.signOut();
-    setUser(null);
+  const handleSignIn = async () => {
+    setSigningIn(true);
+    await signInWithGoogle();
+    setSigningIn(false);
   };
 
   if (!user) {
@@ -126,11 +57,12 @@ export default function AuthMenu() {
         <button
           type="button"
           className="googleButton"
-          onClick={signIn}
+          onClick={handleSignIn}
+          disabled={signingIn}
           aria-label="Sign in with Google"
         >
           <GoogleIcon />
-          <span>Sign in with Google</span>
+          <span>{signingIn ? "Signing in..." : "Sign in with Google"}</span>
         </button>
         {error ? (
           <p className="authError" role="alert">
@@ -175,13 +107,55 @@ export default function AuthMenu() {
             </span>
           )}
           <span className="accountName">{name}</span>
+          <span
+            className={`publicStatusDot${profile?.is_public ? " isPublic" : ""}`}
+            title={profile?.is_public ? "Public timer" : "Private timer"}
+            aria-label={profile?.is_public ? "Public timer" : "Private timer"}
+          />
         </summary>
         <div className="accountDropdown">
           {user.email ? <p className="accountEmail">{user.email}</p> : null}
+          <div className="accountDivider" />
+          <label className="accountVisibility">
+            <span className="accountVisibilityText">
+              <strong>Share my timer</strong>
+              <small>
+                {profile?.is_public
+                  ? "Visible on your public profile"
+                  : "Only visible to you"}
+              </small>
+            </span>
+            <span className="switch">
+              <input
+                type="checkbox"
+                checked={profile?.is_public ?? false}
+                onChange={(changeEvent) =>
+                  void updateVisibility(changeEvent.target.checked)
+                }
+                disabled={profileLoading}
+                aria-label="Share my timer publicly"
+              />
+              <span className="switchTrack" aria-hidden="true">
+                <span className="switchThumb" />
+              </span>
+            </span>
+          </label>
+          <a
+            className="accountLink"
+            href="#community"
+            onClick={(clickEvent) => {
+              const menu = clickEvent.currentTarget.closest("details");
+              if (menu) {
+                menu.open = false;
+              }
+            }}
+          >
+            View public timers
+          </a>
           <button
             type="button"
             className="accountSignOut"
-            onClick={signOut}
+            onClick={() => void signOut()}
           >
             Sign out
           </button>

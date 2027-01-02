@@ -18,6 +18,12 @@ import {
   type Solve,
 } from "@cubetimer/shared";
 
+import {
+  clearEventFromCloud,
+  deleteSolveFromCloud,
+  syncLocalAndCloud,
+  uploadSolveToCloud,
+} from "../lib/cloudSync";
 import { copyToClipboard } from "../lib/clipboard";
 import {
   addSolve,
@@ -25,8 +31,10 @@ import {
   deleteSolve,
   loadSolves,
   MAX_SOLVES_PER_EVENT,
+  replaceSolves,
   saveSolve,
 } from "../lib/solveStore";
+import { useAuth } from "./AuthProvider";
 import ProgressChart from "./ProgressChart";
 
 const EVENT_STORAGE_KEY = "cubetimer.event.v1";
@@ -54,6 +62,8 @@ type Feedback =
   | null;
 
 export default function Timer() {
+  const { supabase, user } = useAuth();
+  const userId = user?.id ?? null;
   const [event, setEvent] = useState<CubeEvent>(DEFAULT_CUBE_EVENT);
   const [ready, setReady] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -97,7 +107,6 @@ export default function Timer() {
   }, [running]);
 
   useEffect(() => {
-    let cancelled = false;
     let initialEvent = DEFAULT_CUBE_EVENT;
     try {
       const savedEvent = window.localStorage.getItem(EVENT_STORAGE_KEY);
@@ -113,21 +122,37 @@ export default function Timer() {
     const initialScramble = generateScramble(initialEvent);
     scrambleRef.current = initialScramble;
     setScramble(initialScramble);
+  }, []);
 
-    loadSolves()
-      .then((stored) => {
-        if (!cancelled) {
-          setSolves(stored);
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const localSolves = await loadSolves();
+      let nextSolves = localSolves;
+
+      if (supabase && userId) {
+        try {
+          nextSolves = await syncLocalAndCloud(
+            supabase,
+            userId,
+            localSolves,
+          );
+          await replaceSolves(nextSolves);
+        } catch {
+          nextSolves = localSolves;
         }
-      })
-      .catch(() => {
-        // Keep in-memory only if local storage is unavailable.
-      });
+      }
 
+      if (!cancelled) {
+        setSolves(nextSolves);
+      }
+    };
+
+    void load();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [supabase, userId]);
 
   const tick = useCallback(() => {
     if (startRef.current === null) {
@@ -194,11 +219,16 @@ export default function Timer() {
     void addSolve(solve, MAX_SOLVES_PER_EVENT).catch(() => {
       // Keep in-memory only if local storage is unavailable.
     });
+    if (supabase && userId) {
+      void uploadSolveToCloud(supabase, userId, solve).catch(() => {
+        // Cloud sync can retry on the next login sync.
+      });
+    }
 
     const nextScramble = generateScramble(event);
     scrambleRef.current = nextScramble;
     setScramble(nextScramble);
-  }, [cancelHold]);
+  }, [cancelHold, supabase, userId]);
 
   const start = useCallback(() => {
     cancelHold();
@@ -408,6 +438,11 @@ export default function Timer() {
     void saveSolve(updated).catch(() => {
       // Keep in-memory only if local storage is unavailable.
     });
+    if (supabase && userId) {
+      void uploadSolveToCloud(supabase, userId, updated).catch(() => {
+        // Keep local changes if cloud sync is unavailable.
+      });
+    }
   };
 
   const removeSolve = (id: string) => {
@@ -415,6 +450,11 @@ export default function Timer() {
     void deleteSolve(id).catch(() => {
       // Keep in-memory only if local storage is unavailable.
     });
+    if (supabase && userId) {
+      void deleteSolveFromCloud(supabase, userId, id).catch(() => {
+        // Keep local changes if cloud sync is unavailable.
+      });
+    }
   };
 
   const activeEvent = cubeEventInfo(event);
@@ -435,6 +475,11 @@ export default function Timer() {
       void clearEvent(event).catch(() => {
         // Keep in-memory only if local storage is unavailable.
       });
+      if (supabase && userId) {
+        void clearEventFromCloud(supabase, userId, event).catch(() => {
+          // Keep local changes if cloud sync is unavailable.
+        });
+      }
     }
   };
 
@@ -537,6 +582,7 @@ export default function Timer() {
   return (
     <section
       className="timer"
+      id="timer"
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
