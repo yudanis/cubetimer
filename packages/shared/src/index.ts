@@ -1,3 +1,24 @@
+import {
+  PRACTICE_CASES,
+  isPracticeEvent,
+  practiceModeLabel,
+  practiceScramble,
+  type PracticeEvent,
+} from "./practice";
+
+export {
+  PRACTICE_CASES,
+  PRACTICE_MODES,
+  invertAlgorithm,
+  isPracticeEvent,
+  practiceCaseInfo,
+  practiceModeLabel,
+  practiceScramble,
+  type PracticeCase,
+  type PracticeEvent,
+  type PracticeMode,
+} from "./practice";
+
 export type Penalty = "none" | "+2" | "dnf";
 
 export type CubeEvent =
@@ -17,7 +38,8 @@ export type CubeEvent =
   | "pyraminx"
   | "skewb"
   | "sq1"
-  | "fto";
+  | "fto"
+  | PracticeEvent;
 
 const FACES = ["U", "D", "L", "R", "F", "B"] as const;
 type Face = (typeof FACES)[number];
@@ -170,8 +192,20 @@ export const CUBE_EVENTS: readonly CubeEventInfo[] = [
   },
 ];
 
+export const PRACTICE_EVENTS: readonly CubeEventInfo[] = PRACTICE_CASES.map(
+  (practiceCase) => ({
+    id: practiceCase.id,
+    label:
+      practiceCase.mode === "cross"
+        ? practiceCase.label
+        : `${practiceModeLabel(practiceCase.mode)} · ${practiceCase.label}`,
+    scrambleLength: practiceCase.mode === "cross" ? 20 : 0,
+    moveGroups: [],
+  }),
+);
+
 const CUBE_EVENT_BY_ID = Object.fromEntries(
-  CUBE_EVENTS.map((event) => [event.id, event]),
+  [...CUBE_EVENTS, ...PRACTICE_EVENTS].map((event) => [event.id, event]),
 ) as Record<CubeEvent, CubeEventInfo>;
 
 export function isCubeEvent(value: unknown): value is CubeEvent {
@@ -674,6 +708,13 @@ function generateNxnScramble(event: CubeEvent): string {
 export function generateScramble(
   event: CubeEvent = DEFAULT_CUBE_EVENT,
 ): string {
+  if (event === "practice:cross") {
+    return generateNxnScramble("333");
+  }
+  if (isPracticeEvent(event)) {
+    return practiceScramble(event);
+  }
+
   switch (event) {
     case "clock":
       return generateClockScramble();
