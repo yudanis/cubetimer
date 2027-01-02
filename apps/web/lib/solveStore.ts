@@ -94,6 +94,15 @@ async function replaceAll(db: IDBDatabase, solves: Solve[]): Promise<void> {
   await transactionDone(transaction);
 }
 
+export async function replaceSolves(solves: Solve[]): Promise<void> {
+  try {
+    const db = await openDatabase();
+    await replaceAll(db, solves);
+  } catch {
+    // Keep in-memory solves if local storage is unavailable.
+  }
+}
+
 export async function loadSolves(): Promise<Solve[]> {
   try {
     const db = await openDatabase();

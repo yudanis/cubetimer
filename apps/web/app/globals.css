@@ -40,9 +40,31 @@ body {
   margin-bottom: 24px;
 }
 
+.topbarActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.navLink {
+  padding: 7px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.navLink:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--line);
+}
+
 .authArea {
   position: relative;
-  margin-left: auto;
 }
 
 .googleButton {
@@ -138,7 +160,8 @@ body {
   top: calc(100% + 8px);
   right: 0;
   z-index: 10;
-  min-width: 210px;
+  width: 270px;
+  max-width: calc(100vw - 24px);
   padding: 12px;
   background: var(--panel-2);
   border: 1px solid var(--line);
@@ -153,10 +176,122 @@ body {
   word-break: break-all;
 }
 
+.accountDivider {
+  height: 1px;
+  margin: 0 0 10px;
+  background: var(--line);
+}
+
+.accountVisibility {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.accountVisibilityText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.accountVisibilityText strong {
+  font-size: 13px;
+}
+
+.accountVisibilityText small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.switchTrack {
+  display: flex;
+  align-items: center;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  background: #2b3648;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.switchThumb {
+  width: 16px;
+  height: 16px;
+  background: #c7d2e4;
+  border-radius: 50%;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.switch input:checked + .switchTrack {
+  background: rgba(79, 209, 197, 0.25);
+  border-color: var(--accent);
+}
+
+.switch input:checked + .switchTrack .switchThumb {
+  background: var(--accent);
+  transform: translateX(16px);
+}
+
+.switch input:focus-visible + .switchTrack {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.switch input:disabled + .switchTrack {
+  opacity: 0.5;
+}
+
+.accountLink {
+  display: block;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  color: var(--accent);
+  font-size: 13px;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.accountLink:hover {
+  background: rgba(79, 209, 197, 0.06);
+  border-color: var(--accent);
+}
+
 .accountSignOut {
   width: 100%;
   padding: 8px 10px;
   font-size: 13px;
+}
+
+.publicStatusDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: #64748b;
+  border-radius: 50%;
+}
+
+.publicStatusDot.isPublic {
+  background: var(--ready);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
 }
 
 .brand {
@@ -610,6 +745,149 @@ button.ghost {
   color: var(--accent);
 }
 
+.community {
+  margin-top: 20px;
+  padding: 24px;
+  background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.communityHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.communityHeader .label {
+  margin-bottom: 2px;
+}
+
+.communityHeader h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.communityManageHint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.community,
+.timer {
+  scroll-margin-top: 16px;
+}
+
+.communityEmpty {
+  margin: 0;
+  padding: 16px 8px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.communityError {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  color: var(--danger);
+  font-size: 13px;
+  background: rgba(255, 107, 107, 0.08);
+  border: 1px solid rgba(255, 107, 107, 0.3);
+  border-radius: 10px;
+}
+
+.profileList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.profileButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 5px;
+  color: var(--text);
+  font-size: 13px;
+  border-radius: 999px;
+}
+
+.profileButton[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(79, 209, 197, 0.12);
+  color: var(--accent);
+}
+
+.profileButton em {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.communityTimer {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.communityTimerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.communityTimerHeader .label {
+  margin-bottom: 2px;
+}
+
+.communityTimerHeader h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.communityEventSelect {
+  width: 180px;
+  padding: 8px 32px 8px 12px;
+  font-size: 13px;
+}
+
+.communityTimer .stats {
+  margin-bottom: 16px;
+}
+
+.communityHistory {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.communityHistory li {
+  display: grid;
+  grid-template-columns: 48px 104px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.communityHistory li.dnf .solveTime {
+  color: var(--danger);
+  text-decoration: line-through;
+}
+
 .sharePage {
   min-height: 100vh;
   display: flex;
@@ -880,6 +1158,15 @@ button.ghost {
     gap: 11px;
   }
 
+  .topbarActions {
+    gap: 4px;
+  }
+
+  .navLink {
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+
   .googleButton {
     padding: 7px 9px;
     font-size: 11px;
@@ -964,6 +1251,22 @@ button.ghost {
   .shareCard,
   .supportCard {
     padding: 28px 20px;
+  }
+
+  .community {
+    padding: 18px 14px;
+    border-radius: 14px;
+  }
+
+  .communityHistory li {
+    grid-template-columns: 36px 88px 1fr;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .communityEventSelect {
+    width: 100%;
+    max-width: 240px;
   }
 
   .supportActions {

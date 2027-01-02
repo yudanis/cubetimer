@@ -63,10 +63,10 @@ export default function SupportPage() {
           <details>
             <summary>Where are my solves stored?</summary>
             <p>
-              Solves are stored locally in your browser using IndexedDB. They
-              are not tied to an account and are not synced across devices.
-              Clearing site data or using another browser starts a fresh
-              session.
+              Guest solves are stored locally in your browser using IndexedDB.
+              When you sign in with Google, solves also sync to your CubePace
+              account in Supabase and can be shared through an opt-in public
+              timer profile. Clearing site data starts a fresh local session.
             </p>
           </details>
 
