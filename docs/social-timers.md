@@ -185,8 +185,24 @@ Cloud errors are intentionally non-blocking so timing continues offline; local d
 - `supabase/migrations/20261231_social_timers.sql` — tables, indexes, RLS
 - `supabase/migrations/20261231_rate_limits.sql` — upload timestamp and rate-limit trigger
 - `supabase/migrations/20261231_authenticated_grants.sql` — authenticated table grants and anon revokes
+- `supabase/migrations/20261231_feedback.sql` — feedback table, RLS, grants, rate limit
+- `supabase/migrations/20261231_feedback_min_length.sql` — allow short feedback messages
+- `apps/web/components/FeedbackForm.tsx` — signed-in in-app feedback form
 - `README.md` — setup and feature documentation
 - `docs/social-timers.md` — this document
+
+## Feedback form
+
+`/support` includes `FeedbackForm.tsx` backed by `public.feedback`.
+
+- Requires Google login; anonymous feedback inserts are denied
+- Categories: `feedback`, `bug`, `feature`
+- Message length: 1–4000 characters
+- Rate limit: 5 submissions per user per 10 minutes via `feedback_rate_limit` trigger
+- RLS: authenticated users can insert/read only their own feedback
+- Table grants: `authenticated` has `SELECT, INSERT`; `anon` revoked; `service_role` has all
+- `AuthProvider` is mounted in the root layout so support/share pages can use auth
+- `support@cubepace.com` remains available as a fallback contact
 
 ## Future race feature (not implemented yet)
 
@@ -214,7 +230,8 @@ Design constraints:
    psql "$DATABASE_URL" \
      -f supabase/migrations/20261231_social_timers.sql \
      -f supabase/migrations/20261231_rate_limits.sql \
-     -f supabase/migrations/20261231_authenticated_grants.sql
+     -f supabase/migrations/20261231_authenticated_grants.sql \
+     -f supabase/migrations/20261231_feedback.sql
    ```
 3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` locally and to GitHub Variables.
 4. Rebuild/redeploy so Docker build receives the public Supabase values.

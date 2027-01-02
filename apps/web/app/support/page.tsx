@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 
+import AuthMenu from "../../components/AuthMenu";
+import FeedbackForm from "../../components/FeedbackForm";
+
 export const metadata: Metadata = {
   title: "Feedback & Support | CubePace",
-  description: "Contact CubePace support, send feedback, and read frequently asked questions.",
+  description: "Send feedback to CubePace, contact support, and read frequently asked questions.",
 };
 
 const EMAIL = "support@cubepace.com";
@@ -10,17 +13,20 @@ const EMAIL = "support@cubepace.com";
 export default function SupportPage() {
   return (
     <main className="supportPage">
-      <header className="shareBrand">
-        <a className="supportBrandLink" href="/">
-          <img
-            className="brandLogo"
-            src="/logo.svg"
-            alt=""
-            width={44}
-            height={44}
-          />
-          <span>CubePace</span>
-        </a>
+      <header className="supportHeader">
+        <div className="shareBrand">
+          <a className="supportBrandLink" href="/">
+            <img
+              className="brandLogo"
+              src="/logo.svg"
+              alt=""
+              width={44}
+              height={44}
+            />
+            <span>CubePace</span>
+          </a>
+        </div>
+        <AuthMenu />
       </header>
 
       <section className="supportCard">
@@ -28,24 +34,16 @@ export default function SupportPage() {
         <h1 className="supportTitle">Need help or have feedback?</h1>
         <p className="supportIntro">
           Found a bug, have an idea for a new event or feature, or need help
-          with CubePace? Send a message and include your browser, device, and
-          any relevant steps to reproduce the issue.
+          with CubePace? Send a message directly from this page. Include your
+          browser, device, and steps to reproduce if it is a bug.
         </p>
 
-        <div className="supportActions">
-          <a
-            className="shareCta"
-            href={`mailto:${EMAIL}?subject=${encodeURIComponent("CubePace feedback")}`}
-          >
-            Send feedback
-          </a>
-          <a
-            className="supportEmail"
-            href={`mailto:${EMAIL}?subject=${encodeURIComponent("CubePace bug report")}`}
-          >
-            {EMAIL}
-          </a>
-        </div>
+        <p className="supportEmailLine">
+          Prefer email?{" "}
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        </p>
+
+        <FeedbackForm />
 
         <div className="supportFaq">
           <h2>Frequently asked questions</h2>
@@ -91,9 +89,10 @@ export default function SupportPage() {
           <details>
             <summary>How should I report a bug?</summary>
             <p>
-              Email {EMAIL} with the event, the scramble, what you expected,
-              and what happened. Include your browser and device if the issue
-              is visual or touch-related.
+              Sign in with Google and use the feedback form above, or email{" "}
+              {EMAIL}. Include the event, the scramble, what you expected, and
+              what happened. Include your browser and device if the issue is
+              visual or touch-related.
             </p>
           </details>
         </div>

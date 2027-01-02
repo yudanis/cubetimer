@@ -1,6 +1,6 @@
 ---
 name: cubetimer-social-timers
-description: Use when working on CubePace Google login, Supabase Auth, solve cloud sync, public profiles/timers, RLS, rate limits, or future race features. MUST read cubetimer/docs/social-timers.md before making changes.
+description: Use when working on CubePace Google login, Supabase Auth, solve cloud sync, public profiles/timers, feedback form, RLS, rate limits, or future race features. MUST read cubetimer/docs/social-timers.md before making changes.
 license: MIT
 metadata:
   project: cubetimer
@@ -38,3 +38,5 @@ Do not implement social-timer changes from assumptions or old context. The doc i
 - `cubetimer/apps/web/lib/cloudSync.ts`
 - `cubetimer/apps/web/lib/solveStore.ts`
 - `cubetimer/apps/web/components/Timer.tsx`
+- `cubetimer/apps/web/components/FeedbackForm.tsx`
+- `cubetimer/supabase/migrations/20261231_feedback.sql`

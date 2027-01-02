@@ -1,4 +1,4 @@
-const CACHE_NAME = "cubepace-static-v10";
+const CACHE_NAME = "cubepace-static-v12";
 const APP_SHELL = [
   "/",
   "/support",
