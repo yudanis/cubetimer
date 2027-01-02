@@ -40,3 +40,4 @@ Do not implement social-timer changes from assumptions or old context. The doc i
 - `cubetimer/apps/web/components/Timer.tsx`
 - `cubetimer/apps/web/components/FeedbackForm.tsx`
 - `cubetimer/supabase/migrations/20261231_feedback.sql`
+- `cubetimer/supabase/migrations/20261231_cloud_solve_limits.sql`

@@ -90,17 +90,31 @@ export async function fetchCloudSolves(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<Solve[]> {
-  const { data, error } = await supabase
-    .from("cloud_solves")
-    .select("id,user_id,event,scramble,time_ms,penalty,created_at")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(2000);
+  const pageSize = 1000;
+  const maxRows = 20000;
+  const rows: CloudSolveRow[] = [];
 
-  if (error) {
-    throw error;
+  for (let from = 0; from < maxRows; from += pageSize) {
+    const { data, error } = await supabase
+      .from("cloud_solves")
+      .select("id,user_id,event,scramble,time_ms,penalty,created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      throw error;
+    }
+
+    const page = (data ?? []) as CloudSolveRow[];
+    rows.push(...page);
+    if (page.length < pageSize) {
+      break;
+    }
   }
-  return ((data ?? []) as CloudSolveRow[]).map(cloudRowToSolve);
+
+  return rows.map(cloudRowToSolve);
 }
 
 export async function syncLocalAndCloud(

@@ -106,6 +106,19 @@ RLS is enabled:
 - `INSERT` / `UPDATE` / `DELETE`: only rows where `user_id = auth.uid()`
 - No anonymous policies
 
+### Cloud solve retention and plans
+
+`20261231_cloud_solve_limits.sql` adds:
+
+- `user_plans` table: `user_id`, `tier` (`free`/`pro`), `max_solves_per_event` (default `500`)
+- RLS on `user_plans`: authenticated users can read only their own plan; writes are service-role-only
+- Index `cloud_solves_user_event_created_idx` on `(user_id, event, created_at desc)`
+- `cloud_solves_retention_limit` after-insert trigger that keeps only the latest `max_solves_per_event` solve rows per user/event using a per-user/event advisory lock
+- Free default: 500 solves per event (aligned with local IndexedDB cap)
+- Paid plans can raise `max_solves_per_event`; update `user_plans` only from trusted server/service-role code (Stripe webhook etc.)
+
+Cloud fetch in `cloudSync.ts` now paginates through all of a user's rows (up to 20,000) instead of a single global 2,000-row limit. Community viewer fetches only the selected event (up to 500 rows) when selecting a profile or changing event.
+
 ### Rate limiting
 
 `20261231_rate_limits.sql` adds:
@@ -135,9 +148,11 @@ When `supabase` and `user.id` are available, `Timer.tsx`:
 
 1. Loads local IndexedDB solves.
 2. Upserts them to `cloud_solves` with composite conflict `user_id,id`.
-3. Fetches up to 2,000 cloud solves newest-first.
+3. Fetches all cloud solves newest-first using 1,000-row pagination (up to 20,000).
 4. Replaces local state and IndexedDB with the fetched cloud list.
 5. Falls back to local solves if sync fails.
+
+Cloud retention is enforced server-side after insert (500 per event by default). Local IndexedDB still caps each event at 500; paid-tier local caps will need to be raised alongside cloud plan limits.
 
 ### Mutations while signed in
 
@@ -187,6 +202,7 @@ Cloud errors are intentionally non-blocking so timing continues offline; local d
 - `supabase/migrations/20261231_authenticated_grants.sql` — authenticated table grants and anon revokes
 - `supabase/migrations/20261231_feedback.sql` — feedback table, RLS, grants, rate limit
 - `supabase/migrations/20261231_feedback_min_length.sql` — allow short feedback messages
+- `supabase/migrations/20261231_cloud_solve_limits.sql` — user plans, per-event retention trigger, compound index
 - `apps/web/components/FeedbackForm.tsx` — signed-in in-app feedback form
 - `README.md` — setup and feature documentation
 - `docs/social-timers.md` — this document
@@ -231,7 +247,9 @@ Design constraints:
      -f supabase/migrations/20261231_social_timers.sql \
      -f supabase/migrations/20261231_rate_limits.sql \
      -f supabase/migrations/20261231_authenticated_grants.sql \
-     -f supabase/migrations/20261231_feedback.sql
+     -f supabase/migrations/20261231_feedback.sql \
+     -f supabase/migrations/20261231_feedback_min_length.sql \
+     -f supabase/migrations/20261231_cloud_solve_limits.sql
    ```
 3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` locally and to GitHub Variables.
 4. Rebuild/redeploy so Docker build receives the public Supabase values.
