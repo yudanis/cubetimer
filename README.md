@@ -142,6 +142,27 @@ Open `/practice` from the topbar **Practice** link. Practice solves are stored s
 
 For F2L/OLL/PLL cases, the practice scramble is generated from the inverse of the case's solution algorithm, so applying the algorithm solves the cube. Each case has its own event ID, PB/Ao5/Ao12, history, and progress chart. Practice solves also sync for signed-in users; community public timers remain focused on WCA events.
 
+## SEO & Google Search
+
+The web app includes technical SEO:
+
+- Canonical site URL defaults to `https://cubepace.com` (`NEXT_PUBLIC_SITE_URL` can override it at build time)
+- Root metadata: title template, description, keywords, canonical, Open Graph, Twitter cards
+- `public/og-image.png` (1200x630 social preview)
+- JSON-LD `WebApplication` structured data
+- `app/robots.ts` → `/robots.txt` with sitemap URL
+- `app/sitemap.ts` → `/sitemap.xml` for `/`, `/practice`, and `/support`
+- Shared result pages are `noindex, nofollow`
+
+To appear in Google search:
+
+1. Make sure `https://cubepace.com` is actually pointed at the app (custom domain mapping/DNS active over HTTPS)
+2. Open Google Search Console → add a **Domain** property for `cubepace.com`
+3. Verify via the DNS TXT record provided by Search Console
+4. Submit the sitemap: `https://cubepace.com/sitemap.xml`
+5. Use URL Inspection → Request indexing for `/`, `/practice`, and `/support`
+6. Wait for Google to crawl and index; rankings still depend on content quality, relevance, and backlinks
+
 ## API
 
 | Method | Endpoint | Description |

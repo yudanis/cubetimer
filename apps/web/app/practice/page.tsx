@@ -4,9 +4,12 @@ import AuthMenu from "../../components/AuthMenu";
 import PracticeClient from "../../components/PracticeClient";
 
 export const metadata: Metadata = {
-  title: "Practice | CubePace",
+  title: "Practice",
   description:
     "Practice Cross, F2L, OLL, and PLL cases with dedicated scrambles, timers, and per-case history.",
+  alternates: {
+    canonical: "/practice",
+  },
 };
 
 export default function PracticePage() {
